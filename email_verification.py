@@ -70,6 +70,7 @@ def envoyer_email(
     preheader="Un message de Hirondelle Conjugaison.",
     code_hint="",
     unsubscribe_url="",
+    categorie="UN MOT DE L'ÉQUIPE",
 ):
     """
     Retourne (succes: bool, erreur: str|None).
@@ -106,6 +107,7 @@ def envoyer_email(
                     "to_email": destinataire,
                     "reply_to": EMAILJS_REPLY_TO,
                     "titre": titre,
+                    "categorie": categorie,
                     "preheader": preheader,
                     "message": message,
                     "message_html": formater_message_html(message),
@@ -169,6 +171,7 @@ def creer_code_inscription(db, email, nom, password_hash):
         code=code,
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
         preheader="Encore une étape pour confirmer ton adresse et créer ton compte.",
+        categorie="CONFIRMATION D'ADRESSE",
     )
     if not succes:
         print(f"[ATTENTION] Échec envoi email inscription à {email} : {erreur}", flush=True)
@@ -238,6 +241,7 @@ def envoyer_email_bienvenue(user):
         cta_url=f"{BASE_URL}/quiz?mode=entrainement",
         cta_label="Commencer un quiz",
         preheader="Découvre ton espace et lance un premier quiz quand tu veux.",
+        categorie="TON ESPACE EST PRÊT",
     )
     return succes
 
@@ -289,6 +293,7 @@ def creer_code_reset_password(db, email):
         code=code,
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
         preheader="Voici le code demandé pour choisir un nouveau mot de passe.",
+        categorie="SÉCURITÉ DU COMPTE",
     )
     if not envoye:
         print(f"[ATTENTION] Échec envoi email de réinitialisation à {email} : {erreur}", flush=True)
@@ -307,6 +312,7 @@ def envoyer_email_mot_de_passe_modifie(user):
             f"{EMAILJS_REPLY_TO}."
         ),
         preheader="Confirmation de sécurité pour ton compte Hirondelle.",
+        categorie="SÉCURITÉ DU COMPTE",
     )
     if not succes:
         print(f"[ATTENTION] Échec de l'avis de changement de mot de passe : {erreur}", flush=True)
@@ -325,6 +331,7 @@ def envoyer_email_compte_supprime(email):
             f"{EMAILJS_REPLY_TO}."
         ),
         preheader="Confirmation de la suppression de ton compte.",
+        categorie="CONFIRMATION DE SUPPRESSION",
     )
     if not succes:
         print(f"[ATTENTION] Échec de l'avis de suppression de compte : {erreur}", flush=True)
@@ -378,22 +385,24 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         return False
 
     if user.streak_jours >= 4:
-        titre = "Ton streak est sur le point de tomber"
+        titre = "Ta série peut encore repartir"
         message = (
-            f"Ça fait 3 jours. Ton streak de {user.streak_jours} jours tient encore, "
-            "mais plus pour longtemps. Une seule question suffit pour le garder en vie."
+            f"Tu avais construit une série de {user.streak_jours} jours. "
+            "Elle s'est interrompue, mais tes progrès, eux, sont toujours là. "
+            "Une courte session suffit pour reprendre tranquillement."
         )
     elif user.streak_jours >= 1:
-        titre = "Tu avais bien commencé"
+        titre = "On reprend quand tu veux"
         message = (
-            f"Tu étais sur une série de {user.streak_jours} jour(s) avant de t'arrêter. "
-            "Reprendre maintenant, c'est repartir sur cette lancée plutôt que de tout recommencer."
+            f"Tu avais commencé une série de {user.streak_jours} jour(s). "
+            "Pas besoin de rattraper quoi que ce soit : reprends simplement à ton rythme."
         )
     else:
-        titre = "Ça fait un moment"
+        titre = "Une petite pause conjugaison ?"
         message = (
-            "Tu n'as pas pratiqué depuis 3 jours. Pas besoin de tout reprendre à zéro : "
-            "deux minutes suffisent pour retrouver le rythme et progresser."
+            "Cela fait quelques jours que tu n'as pas pratiqué. "
+            "Choisis un verbe, réponds à quelques questions et retrouve ton rythme, "
+            "sans pression."
         )
 
     from rappels import token_desabonnement
@@ -404,6 +413,7 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         cta_url=f"{base_url}/quiz?mode=entrainement", cta_label="Reprendre l'entraînement",
         preheader="Un petit rappel pour reprendre la conjugaison à ton rythme.",
         unsubscribe_url=f"{base_url}/desabonnement/{token_desabonnement(user.id)}",
+        categorie="À TON RYTHME",
     )
     return succes
 
@@ -429,6 +439,7 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
         cta_url=f"{base_url}/compte",
         cta_label="Voir ma progression",
         preheader=f"Tu viens de passer au niveau {user.niveau}.",
+        categorie="NOUVEAU NIVEAU",
     )
     return succes
 
@@ -450,5 +461,6 @@ def envoyer_email_badge(user, badge_nom, badge_description, base_url=BASE_URL):
         cta_url=f"{base_url}/badges",
         cta_label="Voir tous mes badges",
         preheader=f"Un nouveau badge t'attend : {badge_nom}.",
+        categorie="NOUVEAU BADGE",
     )
     return succes
