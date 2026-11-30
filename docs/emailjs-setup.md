@@ -1,159 +1,152 @@
-# Guide complet : reconstruire EmailJS pour Hirondelle
+# Mettre les emails d’Hirondelle en service avec EmailJS
 
-Ce guide repart d'un **compte EmailJS neuf** relié à
-`hirondelleconjugaison@outlook.fr`. L'application utilise un service Outlook et
-un modèle HTML responsive partagé pour tous les emails transactionnels.
+Ce guide configure **un nouveau compte EmailJS**, relié à
+`hirondelleconjugaison@outlook.fr`. Le site utilise un service Outlook et un
+modèle partagé, avec son logo incorporé. Suis les étapes dans l’ordre et garde
+l’ancien service disponible jusqu’à la fin des tests.
 
-Le modèle a été volontairement simplifié : une seule colonne, le logo en
-premier, un message court, le code ou le bouton seulement s'il est utile, puis
-les liens légaux. Cette approche reprend les principes de sobriété des
+> **État actuel :** le code et le modèle sont prêts dans le dépôt. La liaison au
+> nouveau compte EmailJS et les variables Render doivent encore être configurées
+> dans leurs tableaux de bord. Les emails ne sont pas réellement envoyés tant
+> que cette configuration n’est pas terminée.
+
+## Ce que tu vas configurer
+
+1. Un service EmailJS connecté à la boîte Outlook.
+2. Un modèle HTML responsive contenant le logo.
+3. Quatre clés EmailJS enregistrées comme variables secrètes dans Render.
+4. Des tests d’inscription et de récupération avant la désactivation de l’ancien
+   service.
+
+Le même modèle s’adapte à six événements : confirmation d’adresse, bienvenue,
+code de réinitialisation, avis de changement de mot de passe, confirmation de
+suppression du compte et rappel avec désabonnement. Le texte change selon
+l’action ; le rendu reste volontairement simple : logo, message, code ou bouton
+utile, puis liens légaux.
+
+Le design suit les principes de sobriété des
 [emails transactionnels de Tabular](https://tabular.email/blog/how-to-design-transactional-emails)
 et des [exemples minimalistes de NitroSend](https://nitrosend.com/email-examples/style/minimal).
 
-> **Important :** le code du site est prêt, mais EmailJS et Render sont des
-> comptes externes. Il faut créer le service/modèle et saisir les clés dans
-> Render pour que les emails partent réellement. Ne colle aucune clé privée
-> dans Git, une capture, un ticket ou ce chat.
+## À préparer
 
-## Ce qui sera envoyé
+- L’accès à `hirondelleconjugaison@outlook.fr`.
+- L’accès au nouveau compte [EmailJS](https://dashboard.emailjs.com/).
+- L’accès au service web Hirondelle dans [Render](https://dashboard.render.com/).
+- Une boîte de réception de test que tu contrôles.
+- Le dépôt Hirondelle, pour télécharger les fichiers indiqués ci-dessous.
 
-| Événement | Objet du message |
-| --- | --- |
-| Inscription par email | Code de vérification, expiration, avertissement de sécurité |
-| Première inscription terminée | Bienvenue personnalisée avec lien vers le premier quiz |
-| Mot de passe oublié | Code à usage unique et consigne si la demande n'est pas reconnue |
-| Mot de passe modifié | Avis de sécurité après changement réussi |
-| Suppression du compte | Confirmation après suppression en base |
-| Rappel d'activité | Invitation légère à reprendre, avec désabonnement direct |
+Ne transmets jamais un mot de passe Outlook, une clé privée EmailJS ou un secret
+Render dans Git, une capture non masquée ou un message.
 
-Le niveau et les badges ne déclenchent pas de messages automatiques : on évite
-ainsi d'inonder la boîte de réception. Le texte et la hiérarchie sont adaptés à
-chaque événement, mais la présentation reste cohérente dans un seul modèle.
+## 1. Créer le compte EmailJS et connecter Outlook
 
-## Avant de commencer
-
-Prépare :
-
-- l'accès à la nouvelle adresse `hirondelleconjugaison@outlook.fr` ;
-- l'accès au nouveau compte [EmailJS](https://dashboard.emailjs.com/) ;
-- l'accès au service web Hirondelle dans [Render](https://dashboard.render.com/) ;
-- une boîte de réception de test que tu peux consulter.
-
-Le service Outlook personnel est conçu pour de petits volumes. Les emails
-transactionnels et quelques rappels conviennent à cet usage ; n'utilise pas ce
-compte pour une campagne massive ou des envois non sollicités. Les limites
-exactes dépendent du fournisseur et de l'offre EmailJS.
-
-## Étape 1 — Créer le compte EmailJS
-
-1. Ouvre le tableau de bord EmailJS et crée le nouveau compte.
-2. Vérifie l'adresse de compte selon les instructions affichées par EmailJS.
-3. Dans **Account → General**, repère les clés du compte. Tu auras besoin de la
-   **Public Key** et de la **Private Key** plus tard.
-4. Garde la page privée. La Private Key est un secret : ne la communique pas.
-
-Les intitulés peuvent légèrement varier avec les changements de l'interface
-EmailJS. C'est l'identifiant explicitement nommé *Private Key* qu'il faut
-utiliser comme `EMAILJS_PRIVATE_KEY`, pas le mot de passe Outlook.
-
-## Étape 2 — Ajouter Outlook comme service d'envoi
-
-1. Dans le menu, ouvre **Email Services**, puis **Add New Service**.
-2. Choisis **Outlook** (le fournisseur peut être présenté comme Outlook 365).
-3. Lance **Connect Account**, puis connecte
+1. Crée ou ouvre le **nouveau** compte EmailJS.
+2. Dans **Email Services**, clique sur **Add New Service**.
+3. Sélectionne **Outlook** (parfois affiché comme Outlook 365).
+4. Clique sur **Connect Account** et connecte
    `hirondelleconjugaison@outlook.fr` dans la fenêtre Microsoft officielle.
-4. Vérifie soigneusement l'adresse du compte affichée avant d'autoriser l'accès
-   d'envoi demandé par EmailJS.
-5. Termine avec **Create Service / Add Service** et donne au service un nom
-   reconnaissable, par exemple `Hirondelle Outlook`.
-6. Copie son **Service ID** dans un gestionnaire privé de notes, sans le publier.
-7. Depuis EmailJS, envoie un test à ta propre adresse. Confirme que le message
-   arrive et que l'expéditeur est la boîte Outlook attendue.
+5. Vérifie l’adresse du compte Microsoft et autorise la connexion demandée par
+   EmailJS.
+6. Termine l’ajout du service. Tu peux le nommer `Hirondelle Outlook`.
+7. Note son **Service ID** dans un endroit privé.
+8. Envoie un email de test depuis EmailJS vers une adresse que tu consultes.
+   Vérifie que le message arrive et que l’expéditeur est bien la nouvelle boîte
+   Outlook.
 
-Si l'autorisation Microsoft échoue, recommence la connexion dans une fenêtre
-privée après avoir fermé les sessions Microsoft inutiles. N'envoie jamais ton
-mot de passe Outlook à EmailJS ou dans le chat. Si le fournisseur refuse
-l'autorisation, suis le message affiché dans Microsoft/EmailJS ; ne désactive
-pas les protections de sécurité du compte pour forcer la connexion.
+Le mot de passe Outlook ne va jamais dans le code ni dans Render : la connexion
+du fournisseur se fait par l’autorisation Microsoft affichée par EmailJS. Si
+cette autorisation échoue, lis le message Microsoft/EmailJS et reconnecte le
+bon compte ; ne désactive pas la sécurité Microsoft pour forcer la connexion.
 
-## Étape 3 — Créer le modèle HTML
+Les boîtes Outlook personnelles conviennent aux petits volumes transactionnels.
+Évite les campagnes en masse et les envois non sollicités. Les limites exactes
+dépendent de Microsoft et de l’offre EmailJS.
 
-1. Ouvre **Email Templates** puis **Create New Template**.
-2. Nomme-le `Hirondelle — emails du compte`.
-3. Dans les réglages du modèle, remplis exactement :
+## 2. Créer le modèle d’email
 
-| Champ EmailJS | Valeur |
+Dans **Email Templates**, clique sur **Create New Template** et nomme le modèle
+`Hirondelle — emails du compte`.
+
+Configure ces champs exactement :
+
+| Champ du modèle | Valeur |
 | --- | --- |
-| **To Email** | `{{to_email}}` |
-| **From Name** | `Hirondelle Conjugaison` |
-| **Reply To** | `{{reply_to}}` |
-| **Subject** | `{{titre}}` |
+| To Email | `{{to_email}}` |
+| From Name | `Hirondelle Conjugaison` |
+| Reply To | `{{reply_to}}` |
+| Subject | `{{titre}}` |
 
-4. Dans **Static Attachments** du modèle, téléverse
-   [`../static/img/logo-email.png`](../static/img/logo-email.png). Conserve le
-   nom `logo-email.png` comme Content ID : le modèle l'affiche avec
-   `cid:logo-email.png`. L'image est embarquée dans l'email,
-   pas chargée depuis un domaine externe. Voir aussi la
-   [documentation EmailJS sur les images incorporées](https://www.emailjs.com/docs/user-guide/embedded-images/).
-5. Dans l'éditeur de contenu, ouvre le mode **HTML / Code Editor** si
-   nécessaire. Remplace le contenu par tout le fichier
-   [`emailjs-template.html`](emailjs-template.html) (de `<!doctype html>` à
-   `</html>`). Colle le code source HTML, pas le texte rendu par un navigateur.
-6. Enregistre le modèle et copie son **Template ID**.
-7. Dans **Template Settings**, vérifie que le destinataire et le sujet restent
-   bien les variables ci-dessus après l'enregistrement.
-8. N'active pas le suivi d'ouverture : le site n'en a pas besoin.
+### Ajouter le logo
 
-Le modèle utilise la syntaxe conditionnelle EmailJS/Handlebars :
+1. Télécharge `static/img/logo-email.png` depuis le dépôt.
+2. Dans **Static Attachments** du modèle, téléverse ce fichier.
+3. Vérifie que son **Content ID** est exactement `logo-email.png`.
+4. Le code HTML l’affiche sous la forme `cid:logo-email.png`. Cela incorpore le
+   logo dans l’email : le destinataire n’a pas à charger l’image depuis un site
+   externe.
 
-- `{{#code}}...{{/code}}` masque le bloc de code pour les messages qui n'en ont
-  pas ;
-- `{{#cta_url}}...{{/cta_url}}` masque le bouton quand il n'y a pas d'action ;
-- `{{#unsubscribe_url}}...{{/unsubscribe_url}}` montre le lien de désabonnement
-  uniquement dans les rappels ;
-- `{{#variable}}...{{else}}...{{/variable}}` prévoit une présentation de
-  secours pendant les aperçus quand une valeur de test est vide.
+Voir le guide officiel EmailJS sur les
+[images incorporées](https://www.emailjs.com/docs/user-guide/embedded-images/).
 
-Le corps `message_html` est préparé par le serveur avec échappement HTML du
-texte, puis inséré comme HTML dans la carte. Les autres variables du modèle
-utilisent les doubles accolades EmailJS, qui échappent leur contenu.
+### Coller le HTML
 
-### Variables dynamiques utilisées
+1. Dans l’éditeur de contenu, ouvre **HTML / Code Editor** (le bouton `<>`).
+2. Remplace tout le contenu de l’éditeur par le code complet de
+   [`emailjs-template.html`](emailjs-template.html), depuis `<!doctype html>`
+   jusqu’à `</html>`.
+3. Colle le **code source** du fichier, pas la page affichée par un navigateur.
+4. Enregistre le modèle et note son **Template ID**.
+5. Rouvre **Template Settings** et vérifie que les champs To Email, From Name,
+   Reply To et Subject n’ont pas été remplacés.
+6. Laisse le suivi des ouvertures désactivé : le site n’en a pas besoin.
 
-Le backend envoie les variables suivantes au modèle. Il n'est pas nécessaire
-de les créer séparément dans EmailJS :
+N’ajoute pas de deuxième bouton, de bannière ou de texte promotionnel : le
+modèle est conçu pour un message court et une action principale.
 
-| Variable | Présence | Rôle |
-| --- | --- | --- |
-| `to_email` | Tous les messages | Adresse du destinataire |
-| `reply_to` | Tous les messages | Adresse de réponse configurée |
-| `titre` | Tous les messages | Objet et grand titre de la carte |
-| `preheader` | Tous les messages | Texte d'aperçu dans la boîte de réception |
-| `message` | Tous les messages | Version texte du corps |
-| `message_html` | Tous les messages | Paragraphes HTML échappés, version affichée dans la carte |
-| `code` | Vérification et récupération | Code temporaire ; le bloc est caché s'il est vide |
-| `code_hint` | Vérification et récupération | Durée et usage du code |
-| `cta_url` | Bienvenue, rappel, niveau et badge | URL du bouton ; bloc caché si vide |
-| `cta_label` | Avec bouton | Libellé du bouton |
-| `unsubscribe_url` | Rappel uniquement | Lien direct de désabonnement |
+### Variables utilisées par le modèle
 
-Ne modifie pas les noms des variables dans le modèle sans modifier le payload
-dans `email_verification.py`.
+Elles sont envoyées automatiquement par le site ; il n’y a pas d’autre variable
+à créer dans EmailJS.
 
-### Valeurs de test pour l'aperçu EmailJS
+| Variable | Usage |
+| --- | --- |
+| `to_email` | Destinataire |
+| `reply_to` | Adresse à laquelle répondre |
+| `titre` | Sujet et titre du message |
+| `preheader` | Aperçu court visible dans certaines boîtes de réception |
+| `message` | Version texte du corps |
+| `message_html` | Corps HTML préparé et échappé côté serveur |
+| `code` | Code temporaire ; le bloc est caché s’il est vide |
+| `code_hint` | Durée de validité du code |
+| `cta_url` | URL du bouton facultatif |
+| `cta_label` | Libellé du bouton |
+| `unsubscribe_url` | Lien de désabonnement des rappels uniquement |
 
-Utilise des données fictives dans la fonction **Test** du modèle pour voir le
-rendu. Ce sont seulement des exemples : ne les ajoute pas aux réglages de
-production et n'envoie pas de code de test à un utilisateur.
+Le modèle utilise les blocs conditionnels EmailJS `{{#code}}`, `{{#cta_url}}`
+et `{{#unsubscribe_url}}`. Ils masquent les sections inutiles à chaque type
+d’email. Les doubles accolades échappent les valeurs ; `message_html` est
+construit côté serveur en échappant le texte avant de l’insérer en HTML.
+
+Pour en savoir plus sur les variables, consulte la documentation EmailJS sur
+les [variables dynamiques des modèles](https://www.emailjs.com/docs/user-guide/dynamic-variables-templates/).
+
+## 3. Prévisualiser le modèle avec des données de test
+
+Dans l’aperçu/test du modèle, utilise des valeurs fictives pour vérifier le
+rendu. Elles servent uniquement à la prévisualisation : ne les ajoute pas aux
+variables Render et ne les envoie pas à un vrai utilisateur.
+
+Exemple pour l’email de confirmation :
 
 ```json
 {
   "to_email": "hirondelleconjugaison@outlook.fr",
   "reply_to": "hirondelleconjugaison@outlook.fr",
   "titre": "Confirme ton adresse email",
-  "preheader": "Encore une étape pour confirmer ton adresse.",
-  "message": "Salut Camille,\n\nTu as demandé à créer un compte. Voici ton code.",
-  "message_html": "<p>Salut Camille,</p><p>Tu as demandé à créer un compte. Voici ton code.</p>",
+  "preheader": "Confirme ton adresse pour terminer ton inscription.",
+  "message": "Salut Camille,\n\nVoici le code pour confirmer ton adresse.",
+  "message_html": "<p>Salut Camille,</p><p>Voici le code pour confirmer ton adresse.</p>",
   "code": "482731",
   "code_hint": "Valable 15 minutes · utilisable une seule fois",
   "cta_url": "",
@@ -162,117 +155,119 @@ production et n'envoie pas de code de test à un utilisateur.
 }
 ```
 
-Pour prévisualiser un rappel plutôt qu'un code, remplace le sujet et le corps,
-vide `code` et `code_hint`, puis utilise un faux lien de
-désabonnement tel que `https://example.invalid/desabonnement/apercu`. Ce domaine
-fictif ne fonctionne pas : il sert uniquement à voir le lien dans l'aperçu et
-ne doit pas être cliqué. Pour tout **envoi réel de test**, `to_email` doit être
-une adresse de réception que tu contrôles.
+Pour prévisualiser le message de bienvenue, vide `code` et `code_hint`, puis
+fournis un faux `cta_url` et `cta_label`. Pour un rappel, vide aussi le code et
+ajoute `unsubscribe_url`, par exemple
+`https://example.invalid/desabonnement/apercu`. Ce domaine `.invalid` est
+volontairement fictif : ne clique pas sur ce lien.
 
-## Étape 4 — Ajouter les clés dans Render
+Les valeurs de secours du HTML évitent les trous disgracieux si un champ est
+vide dans l’aperçu. Pour un **envoi réel**, utilise uniquement une adresse de
+réception que tu contrôles ; le code de test ci-dessus n’est pas un code de
+connexion.
 
-1. Ouvre le service web Hirondelle dans Render.
-2. Ouvre **Environment** (ou **Environment Variables**).
-3. Ajoute ou remplace les variables ci-dessous par les valeurs du **nouveau**
-   compte EmailJS :
+## 4. Ajouter les clés du nouveau compte dans Render
 
-| Variable Render | Valeur à copier depuis |
+Dans Render, ouvre le service web Hirondelle, puis **Environment** ou
+**Environment Variables**. Ajoute ou remplace ces variables avec les valeurs
+du **nouveau** compte EmailJS :
+
+| Nom exact dans Render | Valeur à copier |
 | --- | --- |
-| `EMAILJS_SERVICE_ID` | Service ID du service Outlook créé à l'étape 2 |
-| `EMAILJS_TEMPLATE_ID` | Template ID du modèle créé à l'étape 3 |
-| `EMAILJS_PUBLIC_KEY` | Public Key du nouveau compte EmailJS |
-| `EMAILJS_PRIVATE_KEY` | Private Key du nouveau compte EmailJS |
+| `EMAILJS_SERVICE_ID` | Service ID du service Outlook |
+| `EMAILJS_TEMPLATE_ID` | Template ID du modèle partagé |
+| `EMAILJS_PUBLIC_KEY` | Public Key du nouveau compte |
+| `EMAILJS_PRIVATE_KEY` | Private Key du nouveau compte |
 | `EMAILJS_REPLY_TO` | `hirondelleconjugaison@outlook.fr` |
 
-4. Enregistre les modifications et laisse Render redémarrer/déployer le service.
-5. Attends que le dernier déploiement soit **Live** avant de tester le site.
+Les quatre premières variables sont obligatoires. `EMAILJS_REPLY_TO` est
+facultative dans le code, mais ajoute-la pour fixer clairement l’adresse de
+réponse.
 
-N'ajoute pas les clés au dépôt Git ou au fichier `.env` suivi par Git. Render
-doit être le seul emplacement de configuration de production. Si les variables
-de l'ancien compte sont présentes, remplace leur valeur ; les noms restent les
-mêmes.
+Pour les trouver :
 
-## Étape 5 — Faire les tests réels dans le bon ordre
+- **Service ID** : page **Email Services**, sur la fiche du service Outlook ;
+- **Template ID** : page **Email Templates**, sur le modèle créé ;
+- **Public Key** et **Private Key** : paramètres **Account / General** du
+  nouveau compte EmailJS.
 
-### A. Tester la livraison de base
+Enregistre les variables dans Render et attends que le déploiement/redémarrage
+soit terminé. Vérifie que le dernier déploiement est **Live**. Ne mets jamais
+les clés dans le dépôt, un fichier suivi par Git ou une capture. Le mot de
+passe Outlook n’est pas une de ces clés.
 
-Depuis le tableau EmailJS, envoie un test avec une adresse de réception que tu
-contrôles. Vérifie l'expéditeur, le sujet, l'affichage sur mobile, les liens et
-la réception dans Outlook ou un autre fournisseur.
+## 5. Tester les vrais parcours, sans envoyer de campagne
 
-### B. Tester l'inscription
+Fais les tests dans cet ordre, avec une boîte que tu contrôles.
 
-1. Utilise une adresse de test que tu contrôles et qui n'a pas déjà de compte.
+### Test A — Inscription
+
+1. Utilise une adresse de test qui n’a pas encore de compte.
 2. Lance une inscription sur Hirondelle.
-3. Vérifie que le message **Confirme ton adresse email** arrive.
-4. Saisis le vrai code reçu sur la page du site ; il expire après 15 minutes.
-5. Vérifie que l'email de bienvenue arrive après la validation.
+3. Vérifie que l’email **Confirme ton adresse email** arrive.
+4. Vérifie le code, puis saisis-le sur la page d’inscription. Il expire après
+   15 minutes.
+5. Après activation, vérifie que l’email de bienvenue arrive.
 
-Ne partage pas ce code : un vrai code reçu à l'inscription donne accès à
-l'activation du compte.
+N’envoie ni ne partage le code réel reçu : il permet de terminer l’inscription.
 
-### C. Tester la récupération et l'avis de sécurité
+### Test B — Mot de passe
 
-1. Sur un compte de test utilisant la connexion par email, ouvre **Mot de passe
-   oublié**.
-2. Vérifie la réception du code de réinitialisation.
-3. Termine réellement la réinitialisation avec ce code.
-4. Vérifie ensuite l'avis **Ton mot de passe a été modifié**.
+1. Sur un compte de test utilisant un mot de passe, ouvre **Mot de passe oublié**.
+2. Vérifie que le code de réinitialisation arrive.
+3. Termine le changement du mot de passe avec ce code.
+4. Vérifie l’email **Ton mot de passe a été modifié**.
 
-La réponse de la page reste volontairement neutre, même lorsqu'aucun compte ne
-correspond à l'adresse, pour éviter de révéler quelles adresses sont inscrites.
+La réponse affichée sur la page reste volontairement neutre, même si l’adresse
+n’est liée à aucun compte ; cela évite de révéler les adresses inscrites.
 
-### D. Tester la suppression de compte
+### Test C — Suppression de compte
 
-Fais ce test uniquement avec un compte jetable créé pour le test : la
-suppression est définitive. Confirme que l'email de suppression arrive après la
-suppression du compte.
+Utilise uniquement un compte jetable créé pour le test : cette action est
+définitive. Supprime ce compte, puis vérifie que le message de confirmation
+arrive.
 
-### E. Tester le rappel sans envoyer une vraie relance générale
+### Rappel d’activité
 
-N'appelle pas `/admin/envoyer-relances` pour tester : cette route peut envoyer
-un message à tous les comptes éligibles. Le rendu peut être vérifié avec les
-valeurs fictives de l'aperçu EmailJS. Pour tester une livraison réelle, utilise
-un compte de test isolé et une méthode de test réservée à cette adresse ; ne
-force pas l'envoi général à tous les utilisateurs.
+Ne teste **pas** le rappel en appelant `/admin/envoyer-relances` : cette route
+peut envoyer un vrai message à tous les comptes éligibles. Pour vérifier le
+rendu, utilise l’aperçu EmailJS avec les fausses valeurs ci-dessus. Ne déclenche
+pas de campagne générale pour tester le modèle.
 
-## Étape 6 — Vérifier les journaux
+## 6. Vérifier les erreurs si un email n’arrive pas
 
-- Dans Render, ouvre les journaux du dernier déploiement et cherche `[ERREUR
-  EMAIL]` ou `[ATTENTION] Échec envoi email`.
-- Dans EmailJS, vérifie l'historique des emails envoyés et le message d'erreur
-  associé aux échecs.
-- Dans la boîte de test, vérifie **Courrier indésirable**, **Autres** et les
-  règles de tri.
-- Vérifie que l'adresse Outlook connectée au service est toujours autorisée
-  dans EmailJS.
+1. Dans **Render → Logs**, cherche `[ERREUR EMAIL]` ou
+   `[ATTENTION] Échec envoi email`.
+2. Dans EmailJS, vérifie l’historique des tentatives et l’erreur renvoyée.
+3. Vérifie Courrier indésirable, les autres onglets et les règles de tri de la
+   boîte de test.
+4. Assure-toi que le service Outlook est encore connecté au bon compte.
 
-## Dépannage
-
-| Symptôme | Vérifications |
+| Symptôme | À vérifier |
 | --- | --- |
-| Le site indique que l'envoi a échoué | Vérifie que les quatre variables `EMAILJS_*` requises sont renseignées, puis regarde les logs Render. |
-| EmailJS répond que le service n'existe pas | `EMAILJS_SERVICE_ID` vient-il bien du nouveau compte ? |
-| EmailJS répond que le modèle n'existe pas | Vérifie `EMAILJS_TEMPLATE_ID` et que le modèle a été enregistré. |
-| Erreur d'authentification EmailJS | Vérifie la Public Key et la Private Key du nouveau compte, sans espace copié avant/après. |
-| Le test EmailJS passe mais pas le site | Vérifie l'environnement Render, le dernier redéploiement et les noms exacts des variables. |
-| Le mail arrive sans le bon sujet ou sans destinataire | Vérifie **Subject = `{{titre}}`** et **To Email = `{{to_email}}`** dans le modèle. |
-| Le code ou le bouton a disparu | Vérifie que le modèle HTML a été copié en entier, avec les balises conditionnelles et les variables intactes. |
-| Le bouton est visible mais ne fonctionne pas | Vérifie les URL `/quiz` ou le lien de rappel dans le corps du courriel reçu ; ne teste pas un lien d'aperçu vide. |
-| Le message va dans les spams | Vérifie le compte expéditeur, les limites d'envoi Outlook et les recommandations EmailJS/Microsoft. N'augmente pas la fréquence des envois pour contourner un filtre. |
-| Outlook a besoin d'une nouvelle autorisation | Reconnecte le compte dans **Email Services** via Microsoft et renvoie un test depuis EmailJS. |
+| Le site annonce un échec d’envoi | Les quatre variables EmailJS requises existent dans l’environnement Render et le dernier déploiement est actif. |
+| Service introuvable | `EMAILJS_SERVICE_ID` provient du nouveau compte, pas de l’ancien. |
+| Modèle introuvable | `EMAILJS_TEMPLATE_ID` est celui du modèle enregistré dans le nouveau compte. |
+| Erreur d’authentification | Vérifie la Public Key et la Private Key du nouveau compte ; ne colle pas d’espace avant ou après les valeurs. |
+| EmailJS fonctionne, le site non | Vérifie les variables Render, puis attends la fin du redéploiement. |
+| Destinataire ou sujet vide | Dans le modèle, **To Email** doit être `{{to_email}}` et **Subject** `{{titre}}`. |
+| Logo absent | La pièce jointe statique est ajoutée au modèle et son Content ID est exactement `logo-email.png`. |
+| Code ou bouton absent | Le HTML complet est dans l’éditeur et les variables/blocs conditionnels n’ont pas été renommés. |
+| Bouton sans action | Le modèle de prévisualisation peut avoir un lien vide ; dans l’email réel, vérifie `cta_url`. |
+| Email classé comme spam | Confirme l’expéditeur Outlook et respecte les limites d’envoi Microsoft/EmailJS ; n’augmente pas la fréquence pour contourner un filtre. |
+| Outlook demande une nouvelle autorisation | Reconnecte le bon compte via **Email Services** et renvoie un test. |
 
-## Étape 7 — Retirer l'ancien compte
+## 7. Désactiver l’ancien service seulement après validation
 
-Ne désactive pas l'ancien service avant que le nouveau soit validé. Après les
-tests de livraison, d'inscription et de récupération :
+Une fois les tests d’inscription, de récupération et de réception réussis :
 
-1. vérifie que les quatre clés Render sont celles du nouveau compte ;
-2. confirme que le dernier déploiement Render est sain ;
-3. désactive l'ancien service Outlook/EmailJS dans l'ancien compte ;
-4. si tu n'en as plus besoin, retire ensuite l'ancien service et révoque son
+1. confirme que Render contient les identifiants du nouveau compte ;
+2. vérifie que le site est redéployé et que les emails arrivent depuis
+   `hirondelleconjugaison@outlook.fr` ;
+3. connecte-toi à l’ancien compte EmailJS et désactive son ancien service ;
+4. si tu n’en as plus besoin, retire ensuite l’ancien service et révoque son
    accès selon les options du fournisseur.
 
-La désactivation de l'ancien service n'est pas nécessaire au fonctionnement du
-nouveau. Garde un moyen de revenir à l'ancien service jusqu'à confirmation que
-les messages essentiels arrivent correctement.
+L’application ne dépend plus des identifiants de l’ancien compte dès que les
+variables Render ont été remplacées. Garde toutefois l’ancien service jusqu’à
+la fin des vérifications pour pouvoir revenir en arrière en cas de problème.
