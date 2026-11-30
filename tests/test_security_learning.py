@@ -82,6 +82,26 @@ class ApplicationTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 302)
 
+    def test_email_delivery_fails_explicitly_when_emailjs_is_unconfigured(self):
+        import email_verification
+
+        with patch.multiple(
+            email_verification,
+            EMAILJS_SERVICE_ID=None,
+            EMAILJS_TEMPLATE_ID=None,
+            EMAILJS_PUBLIC_KEY=None,
+            EMAILJS_PRIVATE_KEY=None,
+        ):
+            sent, error = email_verification.envoyer_email(
+                "recipient@example.test",
+                "Test",
+                "Message de test",
+            )
+
+        self.assertFalse(sent)
+        self.assertIn("EMAILJS_SERVICE_ID", error)
+        self.assertIn("EMAILJS_PRIVATE_KEY", error)
+
     def test_registration_requires_age_and_terms_acknowledgements(self):
         for data in (
             {"age_ok": "1"},

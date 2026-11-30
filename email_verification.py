@@ -53,9 +53,19 @@ def envoyer_email(destinataire, titre, message, code=None, cta_url="", cta_label
         cta_url = BASE_URL
         cta_label = "Ouvrir Hirondelle Conjugaison"
 
-    if not all([EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY]):
-        print(f"[EMAIL SIMULÉ] À: {destinataire} | Sujet: {titre}", flush=True)
-        return True, None
+    missing = [
+        name for name, value in (
+            ("EMAILJS_SERVICE_ID", EMAILJS_SERVICE_ID),
+            ("EMAILJS_TEMPLATE_ID", EMAILJS_TEMPLATE_ID),
+            ("EMAILJS_PUBLIC_KEY", EMAILJS_PUBLIC_KEY),
+            ("EMAILJS_PRIVATE_KEY", EMAILJS_PRIVATE_KEY),
+        )
+        if not value
+    ]
+    if missing:
+        message_erreur = "Configuration EmailJS manquante : " + ", ".join(missing)
+        print(f"[ERREUR EMAIL] {message_erreur}", flush=True)
+        return False, message_erreur
 
     import requests
     try:
