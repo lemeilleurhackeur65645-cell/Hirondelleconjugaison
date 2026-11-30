@@ -4,6 +4,7 @@ mot de passe. Envoi via EmailJS (API HTTPS, jamais bloquée par Render).
 
 Variables d'environnement requises sur Render :
   EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY
+  EMAILJS_REPLY_TO est optionnelle (par défaut : contact RGPD du site).
 
 Ton éditorial : direct, personnel, jamais criard. Un emoji maximum dans le
 titre, aucun dans le corps du texte. Phrases courtes. Léger sentiment
@@ -20,6 +21,7 @@ Sécurité :
 import os
 import random
 import string
+from html import escape
 from datetime import datetime, timezone, timedelta
 
 DUREE_VALIDITE_MINUTES = 15
@@ -31,6 +33,10 @@ EMAILJS_SERVICE_ID = os.environ.get("EMAILJS_SERVICE_ID")
 EMAILJS_TEMPLATE_ID = os.environ.get("EMAILJS_TEMPLATE_ID")
 EMAILJS_PUBLIC_KEY = os.environ.get("EMAILJS_PUBLIC_KEY")
 EMAILJS_PRIVATE_KEY = os.environ.get("EMAILJS_PRIVATE_KEY")
+EMAILJS_REPLY_TO = os.environ.get(
+    "EMAILJS_REPLY_TO",
+    os.environ.get("CONTACT_EMAIL", "hirondelleconjugaison@outlook.fr"),
+)
 
 RAPPEL_SPAM = "Pas dans ta boîte de réception ? Regarde du côté des spams."
 
@@ -43,15 +49,34 @@ def generer_code():
     return "".join(random.choices(string.digits, k=6))
 
 
-def envoyer_email(destinataire, titre, message, code=None, cta_url="", cta_label=""):
+def formater_message_html(message):
+    """Construit des paragraphes HTML à partir du texte en échappant son contenu."""
+    paragraphes = [
+        paragraphe for paragraphe in message.strip().split("\n\n") if paragraphe.strip()
+    ]
+    return "".join(
+        "<p>" + "<br>\n".join(escape(ligne, quote=True) for ligne in paragraphe.splitlines()) + "</p>"
+        for paragraphe in paragraphes
+    )
+
+
+def envoyer_email(
+    destinataire,
+    titre,
+    message,
+    code=None,
+    cta_url="",
+    cta_label="",
+    preheader="Un message de Hirondelle Conjugaison.",
+    code_hint="",
+    unsubscribe_url="",
+):
     """
     Retourne (succes: bool, erreur: str|None).
-    Le bouton (cta_url/cta_label) a toujours une valeur par défaut pour
-    éviter un bouton vide dans le template EmailJS.
+    Les blocs code, bouton et désabonnement sont facultatifs dans le modèle.
     """
-    if not cta_url or not cta_label:
-        cta_url = BASE_URL
-        cta_label = "Ouvrir Hirondelle Conjugaison"
+    if bool(cta_url) != bool(cta_label):
+        return False, "Le lien et le libellé du bouton doivent être renseignés ensemble."
 
     missing = [
         name for name, value in (
@@ -79,11 +104,16 @@ def envoyer_email(destinataire, titre, message, code=None, cta_url="", cta_label
                 "accessToken": EMAILJS_PRIVATE_KEY,
                 "template_params": {
                     "to_email": destinataire,
+                    "reply_to": EMAILJS_REPLY_TO,
                     "titre": titre,
+                    "preheader": preheader,
                     "message": message,
+                    "message_html": formater_message_html(message),
                     "code": code or "",
+                    "code_hint": code_hint,
                     "cta_url": cta_url,
                     "cta_label": cta_label,
+                    "unsubscribe_url": unsubscribe_url,
                 },
             },
             timeout=10,
@@ -126,10 +156,20 @@ def creer_code_inscription(db, email, nom, password_hash):
 
     prenom = f" {nom}" if nom else ""
     message = (
-        f"Salut{prenom}. Un dernier pas avant de commencer : entre ce code sur le site "
-        f"pour activer ton compte. Il reste valable {DUREE_VALIDITE_MINUTES} minutes."
+        f"Salut{prenom},\n\n"
+        "tu as demandé à créer un compte Hirondelle Conjugaison. Saisis le code ci-dessous "
+        "sur la page d'inscription pour confirmer que cette adresse t'appartient.\n\n"
+        f"Ce code expire dans {DUREE_VALIDITE_MINUTES} minutes. Ne le partage avec personne. "
+        "Si tu n'es pas à l'origine de cette demande, ignore simplement ce message."
     )
-    succes, erreur = envoyer_email(email, "Ton code pour activer ton compte", message, code=code)
+    succes, erreur = envoyer_email(
+        email,
+        "Confirme ton adresse email",
+        message,
+        code=code,
+        code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
+        preheader="Encore une étape pour confirmer ton adresse et créer ton compte.",
+    )
     if not succes:
         print(f"[ATTENTION] Échec envoi email inscription à {email} : {erreur}", flush=True)
         return False, "L'envoi de l'email a échoué. Réessaie dans quelques instants."
@@ -184,19 +224,20 @@ def envoyer_email_bienvenue(user):
     salutation = f"Salut {prenom}." if prenom else "Salut."
 
     message = (
-        f"{salutation} Ton compte est prêt. Voilà ce que tu peux faire dès maintenant : "
-        "t'entraîner sur 543 verbes, dans tous les modes et tous les temps. "
-        "Chaque bonne réponse te fait gagner de l'XP et monter de niveau. "
-        "Joue un jour, puis reviens le lendemain : c'est ce qui construit un streak, "
-        "et c'est la meilleure façon de vraiment retenir une conjugaison. "
-        "Pas besoin de session longue — deux minutes suffisent pour commencer."
+        f"{salutation}\n\n"
+        "Ton compte est prêt. Tu peux commencer tout de suite, sans préparer quoi que ce soit :\n\n"
+        "• Lance un quiz d'entraînement et réponds à ton rythme.\n"
+        "• Travaille un verbe ou un temps précis quand tu veux cibler une difficulté.\n"
+        "• Retrouve tes résultats, tes séries et tes badges dans ton espace personnel.\n\n"
+        "Une courte session suffit pour reprendre plus tard exactement là où tu en es."
     )
     succes, _ = envoyer_email(
         destinataire=user.email,
-        titre="Bienvenue sur Hirondelle Conjugaison",
+        titre="Bienvenue, ton espace est prêt",
         message=message,
         cta_url=f"{BASE_URL}/quiz?mode=entrainement",
-        cta_label="Faire mon premier quiz",
+        cta_label="Commencer un quiz",
+        preheader="Découvre ton espace et lance un premier quiz quand tu veux.",
     )
     return succes
 
@@ -235,9 +276,59 @@ def creer_code_reset_password(db, email):
     db.session.add(entry)
     db.session.commit()
 
-    message = "Voici ton code pour choisir un nouveau mot de passe. Si ce n'était pas toi, ignore cet email."
-    envoyer_email(email, "Réinitialise ton mot de passe", message, code=code)
+    message = (
+        "Une demande de réinitialisation du mot de passe a été faite pour ton compte. "
+        "Utilise le code ci-dessous sur la page de réinitialisation. "
+        f"Il expire dans {DUREE_VALIDITE_MINUTES} minutes et ne peut servir qu'une fois.\n\n"
+        "Si tu n'as pas demandé ce changement, ignore cet email : ton mot de passe ne changera pas."
+    )
+    envoye, erreur = envoyer_email(
+        email,
+        "Ton code de réinitialisation",
+        message,
+        code=code,
+        code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
+        preheader="Voici le code demandé pour choisir un nouveau mot de passe.",
+    )
+    if not envoye:
+        print(f"[ATTENTION] Échec envoi email de réinitialisation à {email} : {erreur}", flush=True)
     return True, MSG_NEUTRE
+
+
+def envoyer_email_mot_de_passe_modifie(user):
+    """Confirme le changement réussi du mot de passe, sans révéler de secret."""
+    succes, erreur = envoyer_email(
+        user.email,
+        "Ton mot de passe a été modifié",
+        (
+            "Le mot de passe de ton compte vient d'être modifié.\n\n"
+            "Si tu es à l'origine de cette action, tu n'as rien d'autre à faire. "
+            "Si ce n'est pas toi, écris-nous dès que possible à "
+            f"{EMAILJS_REPLY_TO}."
+        ),
+        preheader="Confirmation de sécurité pour ton compte Hirondelle.",
+    )
+    if not succes:
+        print(f"[ATTENTION] Échec de l'avis de changement de mot de passe : {erreur}", flush=True)
+    return succes
+
+
+def envoyer_email_compte_supprime(email):
+    """Confirme la suppression du compte après la suppression effective en base."""
+    succes, erreur = envoyer_email(
+        email,
+        "Ton compte a été supprimé",
+        (
+            "La suppression de ton compte Hirondelle Conjugaison est terminée. "
+            "Les données associées au compte ont été supprimées de nos tables actives.\n\n"
+            "Si tu n'es pas à l'origine de cette demande, contacte-nous à "
+            f"{EMAILJS_REPLY_TO}."
+        ),
+        preheader="Confirmation de la suppression de ton compte.",
+    )
+    if not succes:
+        print(f"[ATTENTION] Échec de l'avis de suppression de compte : {erreur}", flush=True)
+    return succes
 
 
 def valider_code_et_changer_password(db, bcrypt, email, code_saisi, nouveau_password):
@@ -306,10 +397,13 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         )
 
     from rappels import token_desabonnement
-    message += f" Pour ne plus recevoir ces rappels : {base_url}/desabonnement/{token_desabonnement(user.id)}"
     succes, _ = envoyer_email(
-        destinataire=user.email, titre=titre, message=message,
+        destinataire=user.email,
+        titre=titre,
+        message=message,
         cta_url=f"{base_url}/quiz?mode=entrainement", cta_label="Reprendre l'entraînement",
+        preheader="Un petit rappel pour reprendre la conjugaison à ton rythme.",
+        unsubscribe_url=f"{base_url}/desabonnement/{token_desabonnement(user.id)}",
     )
     return succes
 
@@ -334,6 +428,7 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
         message=message,
         cta_url=f"{base_url}/compte",
         cta_label="Voir ma progression",
+        preheader=f"Tu viens de passer au niveau {user.niveau}.",
     )
     return succes
 
@@ -354,5 +449,6 @@ def envoyer_email_badge(user, badge_nom, badge_description, base_url=BASE_URL):
         message=message,
         cta_url=f"{base_url}/badges",
         cta_label="Voir tous mes badges",
+        preheader=f"Un nouveau badge t'attend : {badge_nom}.",
     )
     return succes

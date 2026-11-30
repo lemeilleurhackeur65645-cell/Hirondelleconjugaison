@@ -255,6 +255,10 @@ def reinitialiser_password():
         flash(message)
         if succes:
             session.pop("email_reset", None)
+            from email_verification import envoyer_email_mot_de_passe_modifie
+            user = User.query.filter_by(email=email).first()
+            if user:
+                envoyer_email_mot_de_passe_modifie(user)
             return redirect(url_for("auth.connexion"))
         return redirect(url_for("auth.reinitialiser_password"))
 
@@ -414,8 +418,11 @@ def supprimer_donnees_utilisateur(user):
 def supprimer_compte():
     from models import User
     user = User.query.get(current_user.id)  # vrai objet, indépendant du proxy current_user
+    email = user.email
     logout_user()
     supprimer_donnees_utilisateur(user)
     db.session.commit()
+    from email_verification import envoyer_email_compte_supprime
+    envoyer_email_compte_supprime(email)
     flash("Ton compte et toutes les données associées ont été supprimés définitivement.")
     return redirect(url_for("index"))

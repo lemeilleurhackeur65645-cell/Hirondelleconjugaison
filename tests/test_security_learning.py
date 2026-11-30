@@ -102,6 +102,91 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("EMAILJS_SERVICE_ID", error)
         self.assertIn("EMAILJS_PRIVATE_KEY", error)
 
+    def test_emailjs_template_receives_safe_rich_email_parameters(self):
+        import email_verification
+
+        with patch.multiple(
+            email_verification,
+            EMAILJS_SERVICE_ID="service_new",
+            EMAILJS_TEMPLATE_ID="template_new",
+            EMAILJS_PUBLIC_KEY="public_new",
+            EMAILJS_PRIVATE_KEY="private_new",
+            EMAILJS_REPLY_TO="hirondelleconjugaison@outlook.fr",
+        ), patch("requests.post") as send:
+            send.return_value.status_code = 200
+            send.return_value.text = "OK"
+            sent, error = email_verification.envoyer_email(
+                "student@example.test",
+                "Confirme ton adresse",
+                "Salut <élève>.\n\nVoici ton code.",
+                code="123456",
+                code_hint="Valable 15 minutes",
+                preheader="Encore une étape.",
+            )
+
+        self.assertTrue(sent, error)
+        payload = send.call_args.kwargs["json"]
+        self.assertEqual(payload["service_id"], "service_new")
+        self.assertEqual(payload["template_id"], "template_new")
+        params = payload["template_params"]
+        self.assertEqual(params["to_email"], "student@example.test")
+        self.assertEqual(params["reply_to"], "hirondelleconjugaison@outlook.fr")
+        self.assertEqual(params["code"], "123456")
+        self.assertIn("&lt;élève&gt;", params["message_html"])
+        self.assertEqual(params["cta_url"], "")
+        self.assertEqual(params["unsubscribe_url"], "")
+
+    def test_password_reset_sends_security_notice_after_success(self):
+        user = User(email="security@example.test", methode_connexion="email")
+        db.session.add(user)
+        db.session.flush()
+        code = CodeVerification(
+            email=user.email,
+            code="123456",
+            type="reset_password",
+            expire_le=datetime.now(timezone.utc) + timedelta(minutes=15),
+        )
+        db.session.add(code)
+        db.session.commit()
+        with self.client.session_transaction() as reset_session:
+            reset_session["email_reset"] = user.email
+
+        with patch(
+            "email_verification.envoyer_email_mot_de_passe_modifie",
+            return_value=True,
+        ) as notice:
+            response = self.client.post(
+                "/reinitialiser-password",
+                data={"code": "123456", "password": "un-nouveau-mot-de-passe"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        notice.assert_called_once()
+        db.session.refresh(user)
+        from auth import bcrypt
+        self.assertTrue(bcrypt.check_password_hash(
+            user.password_hash, "un-nouveau-mot-de-passe"
+        ))
+
+    def test_account_deletion_sends_confirmation_after_data_is_removed(self):
+        user = User(email="delete@example.test")
+        db.session.add(user)
+        db.session.commit()
+        with self.client.session_transaction() as login_session:
+            login_session["_user_id"] = str(user.id)
+            login_session["_fresh"] = True
+        g.pop("_login_user", None)
+
+        with patch(
+            "email_verification.envoyer_email_compte_supprime",
+            return_value=True,
+        ) as notice:
+            response = self.client.post("/supprimer-compte")
+
+        self.assertEqual(response.status_code, 302)
+        notice.assert_called_once_with(user.email)
+        self.assertIsNone(User.query.filter_by(email=user.email).first())
+
     def test_registration_requires_age_and_terms_acknowledgements(self):
         for data in (
             {"age_ok": "1"},

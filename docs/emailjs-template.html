@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>{{titre}}</title>
+  <style>
+    @media screen and (max-width: 600px) {
+      .email-shell { width: 100% !important; }
+      .email-card { padding: 28px 22px !important; }
+      .email-title { font-size: 25px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#f2f6fc;color:#17233b;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
+    {{preheader}}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f2f6fc;">
+    <tr>
+      <td align="center" style="padding:34px 14px;">
+        <table class="email-shell" role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="width:560px;max-width:560px;">
+          <tr>
+            <td style="padding:0 0 16px 4px;">
+              <span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:9px;background:#245be7;color:#fff;font-size:16px;font-weight:bold;">H</span>
+              <span style="padding-left:7px;color:#21314e;font-size:14px;font-weight:bold;letter-spacing:.1px;">Hirondelle Conjugaison</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="email-card" style="padding:38px 40px 34px;border:1px solid #e1e8f2;border-radius:18px;background:#fff;box-shadow:0 8px 30px rgba(31,56,100,.07);">
+              <p style="margin:0 0 10px;color:#245be7;font-size:11px;font-weight:bold;letter-spacing:1.3px;text-transform:uppercase;">Hirondelle Conjugaison</p>
+              <h1 class="email-title" style="margin:0 0 22px;color:#17233b;font-size:29px;line-height:1.2;letter-spacing:-.6px;">{{titre}}</h1>
+              <div style="color:#45536c;font-size:15px;line-height:1.75;">
+                {{{message_html}}}
+              </div>
+
+              {{#code}}
+              <div style="margin:26px 0 8px;padding:20px 16px;border:1px solid #dce7ff;border-radius:13px;background:#f5f8ff;text-align:center;">
+                <p style="margin:0 0 8px;color:#566783;font-size:12px;font-weight:bold;letter-spacing:.8px;text-transform:uppercase;">Ton code de sécurité</p>
+                <p style="margin:0;color:#194bc7;font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:bold;letter-spacing:8px;">{{code}}</p>
+                {{#code_hint}}
+                <p style="margin:9px 0 0;color:#71809a;font-size:12px;">{{code_hint}}</p>
+                {{/code_hint}}
+              </div>
+              {{/code}}
+
+              {{#cta_url}}
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0 4px;">
+                <tr>
+                  <td align="center" style="border-radius:10px;background:#245be7;">
+                    <a href="{{cta_url}}" style="display:inline-block;padding:13px 20px;border:1px solid #245be7;border-radius:10px;color:#fff;font-size:14px;font-weight:bold;text-decoration:none;">{{cta_label}}</a>
+                  </td>
+                </tr>
+              </table>
+              {{/cta_url}}
+
+              {{#unsubscribe_url}}
+              <p style="margin:24px 0 0;padding-top:18px;border-top:1px solid #edf0f5;color:#78859a;font-size:12px;line-height:1.6;">
+                Tu reçois ce rappel parce que tu as un compte Hirondelle Conjugaison.
+                <a href="{{unsubscribe_url}}" style="color:#53647f;text-decoration:underline;">Ne plus recevoir les rappels</a>
+              </p>
+              {{/unsubscribe_url}}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:19px 8px 0;color:#7a879b;font-size:11px;line-height:1.7;text-align:center;">
+              Un message de service envoyé par Hirondelle Conjugaison.<br>
+              <a href="https://hirondelleconjugaison.onrender.com/confidentialite" style="color:#64748b;text-decoration:underline;">Confidentialité</a>
+              &nbsp;·&nbsp;
+              <a href="https://hirondelleconjugaison.onrender.com/mentions-legales" style="color:#64748b;text-decoration:underline;">Mentions légales</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

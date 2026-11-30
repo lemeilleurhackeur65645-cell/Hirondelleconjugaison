@@ -130,6 +130,10 @@ Cette architecture permet de rester confortablement dans le quota de 1 Go du pla
 
 **`email_verification.py`** — Module autonome responsable de la génération et de la vérification des codes, de l'envoi des emails via EmailJS, et de l'envoi des emails de relance rétention.
 
+### Emails transactionnels
+
+Le site utilise un seul modèle EmailJS responsive pour les codes d'inscription et de récupération, le bienvenue, les avis de sécurité, la suppression de compte et les rappels avec désabonnement. La configuration complète d'un nouveau compte EmailJS et le modèle HTML sont documentés dans [`docs/emailjs-setup.md`](docs/emailjs-setup.md). Les identifiants doivent être enregistrés comme variables d'environnement sur Render ; sans configuration, l'envoi échoue explicitement au lieu de simuler un succès.
+
 **`repetition.py`** — L'algorithme de répétition espacée (calcul des poids depuis les agrégats, tirage pondéré), la logique de gamification (gain XP, mise à jour du streak, vérification des badges), et la fonction d'enregistrement compact des réponses.
 
 ### Données de conjugaison
