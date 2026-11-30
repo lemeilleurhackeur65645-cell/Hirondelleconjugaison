@@ -614,13 +614,13 @@ def admin_supprimer_ticket(ticket_id):
 # simple pour un seul propriétaire de site, sans avoir à gérer un champ
 # is_admin supplémentaire sur User pour l'instant.
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "")
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hirondelleconjugaison@outlook.fr").strip()
 
 @app.context_processor
 def inject_is_admin():
     is_admin = current_user.is_authenticated and current_user.email == ADMIN_EMAIL
     site_url = os.environ.get("SITE_URL", "https://hirondelleconjugaison.onrender.com").rstrip("/")
-    contact_email = os.environ.get("CONTACT_EMAIL")
-    return dict(is_admin=is_admin, site_url=site_url, contact_email=contact_email)
+    return dict(is_admin=is_admin, site_url=site_url, contact_email=CONTACT_EMAIL)
 def _admin_requis():
     """Retourne une réponse de refus si l'utilisateur n'est pas l'admin, sinon None."""
     if not current_user.is_authenticated or current_user.email != ADMIN_EMAIL:
@@ -743,6 +743,7 @@ def admin_dashboard():
 # Le nom de fichier ET le contenu doivent être identiques à la clé générée.
 INDEXNOW_KEY = "930ac95847404f4b9073faa0c17ba87e"
 INDEXNOW_ADMIN_TOKEN = os.environ.get("INDEXNOW_ADMIN_TOKEN", "")
+RETENTION_CLEANUP_TOKEN = os.environ.get("RETENTION_CLEANUP_TOKEN", "")
 
 
 @app.route(f"/{INDEXNOW_KEY}.txt")
@@ -871,12 +872,74 @@ def indexnow_submit():
 @limiter.exempt
 def robots_txt():
     from flask import Response
-    content = (
-        "User-agent: *\n"
-        "Allow: /\n"
-        "\n"
-        "Sitemap: https://hirondelleconjugaison.onrender.com/sitemap.xml\n"
-    )
+    chemins_prives = [
+        "/admin/",
+        "/compte",
+        "/contact",
+        "/parametres",
+        "/revision",
+        "/quiz",
+        "/cible",
+        "/fin",
+        "/connexion",
+        "/inscription",
+        "/mot-de-passe-oublie",
+        "/verifier-code",
+        "/desabonnement/",
+        "/supprimer-compte",
+        "/taches/",
+        "/keepalive",
+    ]
+    robots_entrainement = [
+        "GPTBot",
+        "ClaudeBot",
+        "anthropic-ai",
+        "Google-Extended",
+        "CCBot",
+        "Bytespider",
+        "Meta-ExternalAgent",
+        "Applebot-Extended",
+    ]
+    robots_citation = [
+        "OAI-SearchBot",
+        "ChatGPT-User",
+        "Claude-SearchBot",
+        "Claude-User",
+        "PerplexityBot",
+        "Perplexity-User",
+    ]
+    lignes = ["User-agent: *", "Allow: /"]
+    lignes.extend(f"Disallow: {chemin}" for chemin in chemins_prives)
+    for robot in robots_entrainement:
+        lignes.extend(["", f"User-agent: {robot}", "Disallow: /"])
+    for robot in robots_citation:
+        lignes.extend(["", f"User-agent: {robot}", "Allow: /"])
+        lignes.extend(f"Disallow: {chemin}" for chemin in chemins_prives)
+    lignes.extend(["", "Sitemap: https://hirondelleconjugaison.onrender.com/sitemap.xml"])
+    return Response("\n".join(lignes) + "\n", mimetype="text/plain")
+
+
+@app.route("/llms.txt")
+@limiter.exempt
+def llms_txt():
+    from flask import Response
+    content = """# Hirondelle Conjugaison
+
+> Un outil gratuit pour apprendre et réviser la conjugaison française.
+
+## Pages publiques
+
+- [Accueil](https://hirondelleconjugaison.onrender.com/): présentation du site.
+- [Conjugaisons](https://hirondelleconjugaison.onrender.com/conjugaisons): index des verbes.
+- [Sitemap](https://hirondelleconjugaison.onrender.com/sitemap.xml): pages publiques de conjugaison.
+
+## Utilisation par les systèmes d'intelligence artificielle
+
+Les pages publiques peuvent être explorées et citées avec un lien vers leur source.
+Le contenu ne doit pas être utilisé pour entraîner ou améliorer des modèles d'IA.
+Les espaces personnels et les routes privées ne sont pas destinés à l'indexation.
+Consultez /robots.txt pour les consignes destinées aux robots d'exploration.
+"""
     return Response(content, mimetype="text/plain")
 
 
@@ -1228,28 +1291,98 @@ def export_pdf():
     from flask import send_file
     return send_file(buffer, mimetype="application/pdf", as_attachment=True, download_name="fiche-revision-hirondelle.pdf")
 
+def _purger_donnees_anciennes():
+    from datetime import datetime, timezone, timedelta
+    from sqlalchemy import and_, or_
+    from models import AgregatVerbe, CodeVerification, ReponseRecente, Ticket, User
+
+    maintenant = datetime.now(timezone.utc)
+    limite_codes = maintenant - timedelta(days=2)
+    codes_supprimes = CodeVerification.query.filter(
+        CodeVerification.date_creation < limite_codes
+    ).delete(synchronize_session=False)
+
+    limite_tickets_fermes = maintenant - timedelta(days=90)
+    limite_tickets = maintenant - timedelta(days=365)
+    tickets_anciens = Ticket.query.filter(or_(
+        Ticket.date_creation < limite_tickets,
+        and_(Ticket.statut == "fermé", Ticket.date_creation < limite_tickets_fermes),
+    )).all()
+    tickets_supprimes = len(tickets_anciens)
+    for ticket in tickets_anciens:
+        db.session.delete(ticket)
+
+    limite_inactivite = maintenant - timedelta(days=365 * 3)
+    limite_inactivite_date = limite_inactivite.date()
+    comptes_inactifs = User.query.filter(or_(
+        User.derniere_session < limite_inactivite_date,
+        and_(
+            User.derniere_session.is_(None),
+            User.date_creation < limite_inactivite,
+        ),
+    )).all()
+    if comptes_inactifs:
+        user_ids = [user.id for user in comptes_inactifs]
+        emails = [user.email for user in comptes_inactifs]
+        tickets_comptes_inactifs = Ticket.query.filter(
+            Ticket.user_id.in_(user_ids)
+        ).all()
+        tickets_supprimes += len(tickets_comptes_inactifs)
+        for ticket in tickets_comptes_inactifs:
+            db.session.delete(ticket)
+        db.session.flush()
+
+        codes_comptes_inactifs = CodeVerification.query.filter(
+            CodeVerification.email.in_(emails)
+        ).delete(synchronize_session=False)
+        codes_supprimes += codes_comptes_inactifs
+
+        for user in comptes_inactifs:
+            for agregat in user.agregats.all():
+                db.session.delete(agregat)
+            for reponse in user.historique.all():
+                db.session.delete(reponse)
+            db.session.delete(user)
+
+    db.session.commit()
+    return {
+        "codes_supprimés": codes_supprimes,
+        "tickets_supprimés": tickets_supprimes,
+        "comptes_supprimés": len(comptes_inactifs),
+    }
+
+
 @app.route("/admin/nettoyer-bdd", methods=["POST"])
 @limiter.limit("2 per hour")
 @login_required
 def nettoyer_bdd():
     from flask import jsonify
-    from models import CodeVerification, Ticket
-    from datetime import datetime, timezone, timedelta
 
     refus = _admin_requis()
     if refus:
         return refus
 
-    limite = datetime.now(timezone.utc) - timedelta(days=2)
-    codes_supprimes = CodeVerification.query.filter(CodeVerification.date_creation < limite).delete()
+    return jsonify(_purger_donnees_anciennes())
 
-    limite_tickets = datetime.now(timezone.utc) - timedelta(days=90)
-    tickets_supprimes = Ticket.query.filter(
-        Ticket.statut == "fermé", Ticket.date_creation < limite_tickets
-    ).delete()
 
-    db.session.commit()
-    return jsonify({"codes_supprimés": codes_supprimes, "tickets_supprimés": tickets_supprimes})
+@app.route("/taches/nettoyer-bdd", methods=["POST"])
+@csrf.exempt
+@limiter.limit("2 per hour")
+def nettoyer_bdd_automatise():
+    from flask import jsonify
+    import hmac
+
+    if not RETENTION_CLEANUP_TOKEN:
+        return jsonify({"erreur": "RETENTION_CLEANUP_TOKEN non configuré."}), 503
+
+    authorization = request.headers.get("Authorization", "")
+    token = authorization.removeprefix("Bearer ").strip()
+    if not authorization.startswith("Bearer ") or not hmac.compare_digest(
+        token, RETENTION_CLEANUP_TOKEN
+    ):
+        return jsonify({"erreur": "Authentification requise."}), 401
+
+    return jsonify(_purger_donnees_anciennes())
 
 @app.route("/keepalive")
 @limiter.exempt

@@ -14,7 +14,7 @@ os.environ["DATABASE_URL"] = "sqlite:////tmp/hirondelle-tests.db"
 os.environ["ADMIN_EMAIL"] = "admin@example.test"
 
 import main
-from models import CodeVerification, Ticket, User, db
+from models import AgregatVerbe, CodeVerification, MessageTicket, ReponseRecente, Ticket, User, db
 
 
 class ApplicationTests(unittest.TestCase):
@@ -187,16 +187,31 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(self.client.get("/admin/nettoyer-bdd").status_code, 405)
         self.assertEqual(self.client.post("/admin/nettoyer-bdd").status_code, 302)
 
+        now = datetime.now(timezone.utc)
         admin = User(email="admin@example.test", nom="Admin", email_verifie=True)
         db.session.add(admin)
         db.session.flush()
-        old_date = datetime.now(timezone.utc) - timedelta(days=100)
-        ticket = Ticket(
+        old_date = now - timedelta(days=100)
+        old_ticket = Ticket(
             user_id=admin.id,
             type="bug",
-            sujet="ancien ticket",
+            sujet="ticket fermé",
             statut="fermé",
             date_creation=old_date,
+        )
+        old_open_ticket = Ticket(
+            user_id=admin.id,
+            type="suggestion",
+            sujet="ticket ouvert de plus d'un an",
+            statut="ouvert",
+            date_creation=now - timedelta(days=400),
+        )
+        recent_open_ticket = Ticket(
+            user_id=admin.id,
+            type="bug",
+            sujet="ticket récent",
+            statut="ouvert",
+            date_creation=now - timedelta(days=100),
         )
         expired_code = CodeVerification(
             email=admin.email,
@@ -205,7 +220,55 @@ class ApplicationTests(unittest.TestCase):
             expire_le=old_date,
             date_creation=old_date,
         )
-        db.session.add_all([ticket, expired_code])
+        inactive_user = User(
+            email="inactive@example.test",
+            nom="Inactif",
+            email_verifie=True,
+            date_creation=now - timedelta(days=365 * 4),
+            derniere_session=(now - timedelta(days=365 * 4)).date(),
+        )
+        db.session.add_all([
+            old_ticket, old_open_ticket, recent_open_ticket, expired_code, inactive_user,
+        ])
+        db.session.commit()
+        inactive_ticket = Ticket(
+            user_id=inactive_user.id,
+            type="bug",
+            sujet="données à effacer avec le compte",
+            statut="ouvert",
+            date_creation=now - timedelta(days=10),
+        )
+        db.session.add(inactive_ticket)
+        db.session.flush()
+        db.session.add_all([
+            MessageTicket(
+                ticket_id=inactive_ticket.id,
+                auteur="user",
+                contenu="message associé au compte inactif",
+            ),
+            AgregatVerbe(
+                user_id=inactive_user.id,
+                verbe="être",
+                mode="indicatif",
+                temps="présent",
+                nb_total=1,
+                nb_correct=1,
+            ),
+            ReponseRecente(
+                user_id=inactive_user.id,
+                verbe="être",
+                mode="indicatif",
+                temps="présent",
+                correct=True,
+            ),
+            CodeVerification(
+                email=inactive_user.email,
+                code="654321",
+                type="reset_password",
+                expire_le=now + timedelta(minutes=15),
+                date_creation=now - timedelta(hours=1),
+            ),
+        ])
         db.session.commit()
 
         with self.client.session_transaction() as login_session:
@@ -214,7 +277,60 @@ class ApplicationTests(unittest.TestCase):
         g.pop("_login_user", None)
         response = self.client.post("/admin/nettoyer-bdd")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json(), {"codes_supprimés": 1, "tickets_supprimés": 1})
+        self.assertEqual(response.get_json(), {
+            "codes_supprimés": 2,
+            "tickets_supprimés": 3,
+            "comptes_supprimés": 1,
+        })
+        self.assertIsNone(User.query.filter_by(email=inactive_user.email).first())
+        self.assertIsNotNone(User.query.filter_by(email=admin.email).first())
+        self.assertIsNotNone(Ticket.query.filter_by(id=recent_open_ticket.id).first())
+        self.assertIsNone(Ticket.query.filter_by(id=inactive_ticket.id).first())
+        self.assertEqual(MessageTicket.query.count(), 0)
+        self.assertEqual(AgregatVerbe.query.count(), 0)
+        self.assertEqual(ReponseRecente.query.count(), 0)
+        self.assertEqual(CodeVerification.query.count(), 0)
+
+    def test_cleanup_cron_requires_bearer_token_and_skips_csrf(self):
+        main.app.config["WTF_CSRF_ENABLED"] = True
+        with patch.object(main, "RETENTION_CLEANUP_TOKEN", "a-long-test-token"):
+            unauthenticated = self.client.post("/taches/nettoyer-bdd")
+            self.assertEqual(unauthenticated.status_code, 401)
+
+            authorized = self.client.post(
+                "/taches/nettoyer-bdd",
+                headers={"Authorization": "Bearer a-long-test-token"},
+            )
+        self.assertEqual(authorized.status_code, 200)
+        self.assertEqual(authorized.get_json(), {
+            "codes_supprimés": 0,
+            "tickets_supprimés": 0,
+            "comptes_supprimés": 0,
+        })
+
+    def test_robot_rules_block_training_bots_and_allow_citation_bots(self):
+        response = self.client.get("/robots.txt")
+        self.assertEqual(response.status_code, 200)
+        robots = response.get_data(as_text=True)
+        self.assertIn("User-agent: GPTBot\nDisallow: /", robots)
+        self.assertIn("User-agent: Google-Extended\nDisallow: /", robots)
+        self.assertIn("User-agent: OAI-SearchBot\nAllow: /", robots)
+        self.assertIn("Disallow: /compte", robots)
+        self.assertIn("Disallow: /admin/", robots)
+        self.assertIn("Sitemap: https://hirondelleconjugaison.onrender.com/sitemap.xml", robots)
+
+        llms = self.client.get("/llms.txt")
+        self.assertEqual(llms.status_code, 200)
+        llms_text = llms.get_data(as_text=True)
+        self.assertIn("peuvent être explorées et citées", llms_text)
+        self.assertIn("ne doit pas être utilisé pour entraîner", llms_text)
+
+    def test_gdpr_contact_is_visible_without_account(self):
+        for route in ("mentions-legales", "confidentialite"):
+            response = self.client.get(f"/{route}")
+            self.assertEqual(response.status_code, 200)
+            page = response.get_data(as_text=True)
+            self.assertIn("hirondelleconjugaison@outlook.fr", page)
 
     def test_homepage_uses_real_counts_and_valid_image_markup(self):
         response = self.client.get("/")

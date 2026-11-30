@@ -225,6 +225,14 @@ Sur la page d'accueil, une alerte orange s'affiche si l'utilisateur n'a pas enco
 
 Un email de relance est envoyé automatiquement aux utilisateurs inactifs depuis exactement 3 jours. Le message est personnalisé : si l'utilisateur avait un streak actif, le mail mentionne spécifiquement le risque de perdre ce streak. Sinon, il invite à reprendre l'entraînement avec un CTA direct vers le quiz. Ce mécanisme est déclenché par un cron job externe (cron-job.org) qui appelle une route admin protégée une fois par jour.
 
+### Purge des données arrivées à échéance
+
+Une tâche cron quotidienne doit envoyer une requête `POST` à `/taches/nettoyer-bdd`, avec l'en-tête `Authorization: Bearer <RETENTION_CLEANUP_TOKEN>`. Définir au préalable `RETENTION_CLEANUP_TOKEN` dans les variables d'environnement de Render, avec une valeur longue et aléatoire, puis configurer cette URL et cet en-tête dans le service cron. La route répond `503` si le secret n'est pas configuré et `401` si le jeton est absent ou invalide.
+
+La purge supprime les codes de vérification vieux de plus de 2 jours, les tickets fermés vieux de plus de 90 jours, tous les tickets vieux de plus de 12 mois, et les comptes sans activité depuis 3 ans (avec leur progression, leurs tickets et leurs codes associés). La route `/admin/nettoyer-bdd` reste réservée à l'administration connectée.
+
+Les consignes d'exploration des robots sont servies par `/robots.txt`; `/llms.txt` indique aux systèmes d'IA que les pages publiques peuvent être citées avec un lien, mais pas utilisées pour entraîner ou améliorer des modèles.
+
 ---
 
 ## 📬 Contact
