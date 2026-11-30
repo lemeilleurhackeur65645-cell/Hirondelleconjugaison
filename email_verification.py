@@ -20,7 +20,9 @@ Sécurité :
 
 import os
 import random
+import re
 import string
+import uuid
 from html import escape
 from datetime import datetime, timezone, timedelta
 
@@ -49,6 +51,25 @@ def generer_code():
     return "".join(random.choices(string.digits, k=6))
 
 
+def nouvel_id_diagnostic():
+    return uuid.uuid4().hex[:12]
+
+
+def _log_email_diagnostic(trace_id, event, **details):
+    fields = " ".join(
+        f"{key}={str(value).replace(chr(10), ' ').replace(chr(13), ' ')[:240]}"
+        for key, value in details.items()
+        if value is not None
+    )
+    print(f"[EMAIL_DIAG] id={trace_id} event={event} {fields}".rstrip(), flush=True)
+
+
+def _safe_email_error(value):
+    """Masque les adresses et retire les retours à la ligne des erreurs fournisseur."""
+    value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[adresse masquée]", str(value))
+    return " ".join(value.split())[:240]
+
+
 def formater_message_html(message):
     """Construit des paragraphes HTML à partir du texte en échappant son contenu."""
     paragraphes = [
@@ -70,12 +91,17 @@ def envoyer_email(
     preheader="Un message de Hirondelle Conjugaison.",
     code_hint="",
     unsubscribe_url="",
+    trace_id=None,
 ):
     """
     Retourne (succes: bool, erreur: str|None).
     Les blocs code, bouton et désabonnement sont facultatifs dans le modèle.
     """
+    trace_id = trace_id or nouvel_id_diagnostic()
+    _log_email_diagnostic(trace_id, "send_started")
+
     if bool(cta_url) != bool(cta_label):
+        _log_email_diagnostic(trace_id, "send_rejected", reason="incomplete_button_configuration")
         return False, "Le lien et le libellé du bouton doivent être renseignés ensemble."
 
     missing = [
@@ -87,13 +113,20 @@ def envoyer_email(
         )
         if not value
     ]
+    _log_email_diagnostic(
+        trace_id,
+        "configuration_checked",
+        configured=not missing,
+        missing=",".join(missing) if missing else None,
+    )
     if missing:
         message_erreur = "Configuration EmailJS manquante : " + ", ".join(missing)
         print(f"[ERREUR EMAIL] {message_erreur}", flush=True)
         return False, message_erreur
 
-    import requests
     try:
+        import requests
+        _log_email_diagnostic(trace_id, "request_started", timeout_seconds=10)
         resp = requests.post(
             "https://api.emailjs.com/api/v1.0/email/send",
             headers={"Content-Type": "application/json"},
@@ -118,20 +151,36 @@ def envoyer_email(
             },
             timeout=10,
         )
+        _log_email_diagnostic(
+            trace_id,
+            "response_received",
+            status=resp.status_code,
+            provider_message=_safe_email_error(resp.text) if resp.status_code != 200 else None,
+        )
         if resp.status_code == 200:
+            _log_email_diagnostic(trace_id, "send_succeeded")
             return True, None
-        return False, f"EmailJS {resp.status_code}: {resp.text[:200]}"
+        return False, f"EmailJS {resp.status_code}: {_safe_email_error(resp.text)}"
     except Exception as e:
-        return False, str(e)
+        safe_error = _safe_email_error(e)
+        _log_email_diagnostic(
+            trace_id,
+            "request_failed",
+            error_type=type(e).__name__,
+            error=safe_error,
+        )
+        return False, f"{type(e).__name__}: {safe_error}"
 
 
 # ──────────────────────────────────────────────────────────────
 # 1. VÉRIFICATION D'INSCRIPTION
 # ──────────────────────────────────────────────────────────────
 
-def creer_code_inscription(db, email, nom, password_hash):
+def creer_code_inscription(db, email, nom, password_hash, trace_id=None):
     from models import CodeVerification
 
+    trace_id = trace_id or nouvel_id_diagnostic()
+    _log_email_diagnostic(trace_id, "signup_verification_started")
     recent = (
         CodeVerification.query
         .filter_by(email=email, type="inscription", utilise=False)
@@ -141,9 +190,15 @@ def creer_code_inscription(db, email, nom, password_hash):
     if recent:
         age = (datetime.now(timezone.utc) - recent.date_creation.replace(tzinfo=timezone.utc)).total_seconds()
         if age < DELAI_RENVOI_SECONDES:
+            _log_email_diagnostic(
+                trace_id,
+                "signup_verification_throttled",
+                age_seconds=int(age),
+            )
             return False, f"Code déjà envoyé il y a moins d'une minute. {RAPPEL_SPAM}"
 
     CodeVerification.query.filter_by(email=email, type="inscription", utilise=False).update({"utilise": True})
+    _log_email_diagnostic(trace_id, "previous_codes_invalidated")
 
     code = generer_code()
     entry = CodeVerification(
@@ -153,6 +208,7 @@ def creer_code_inscription(db, email, nom, password_hash):
     )
     db.session.add(entry)
     db.session.commit()
+    _log_email_diagnostic(trace_id, "verification_code_stored", expires_in_minutes=DUREE_VALIDITE_MINUTES)
 
     prenom = f" {nom}" if nom else ""
     message = (
@@ -168,11 +224,13 @@ def creer_code_inscription(db, email, nom, password_hash):
         code=code,
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
         preheader="Confirme ton adresse pour terminer ton inscription.",
+        trace_id=trace_id,
     )
     if not succes:
-        print(f"[ATTENTION] Échec envoi email inscription à {email} : {erreur}", flush=True)
+        _log_email_diagnostic(trace_id, "signup_verification_email_failed", error=erreur)
         return False, "L'envoi de l'email a échoué. Réessaie dans quelques instants."
 
+    _log_email_diagnostic(trace_id, "signup_verification_email_succeeded")
     return True, f"Code envoyé à ton adresse email. {RAPPEL_SPAM}"
 
 

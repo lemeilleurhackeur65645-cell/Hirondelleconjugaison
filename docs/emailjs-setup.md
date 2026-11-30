@@ -237,12 +237,20 @@ pas de campagne générale pour tester le modèle.
 
 ## 6. Vérifier les erreurs si un email n’arrive pas
 
-1. Dans **Render → Logs**, cherche `[ERREUR EMAIL]` ou
-   `[ATTENTION] Échec envoi email`.
-2. Dans EmailJS, vérifie l’historique des tentatives et l’erreur renvoyée.
-3. Vérifie Courrier indésirable, les autres onglets et les règles de tri de la
+1. Dans **Render → Logs**, cherche `[EMAIL_DIAG]` et compare les lignes qui
+   partagent le même `id`. La trace suit l'inscription, la création du code,
+   la configuration EmailJS et la réponse de l'API. Une réponse `status=200`
+   signifie qu'EmailJS a accepté la requête ; vérifie ensuite son historique et
+   les dossiers de la boîte de réception.
+2. Si la trace indique `configuration_checked configured=False`, les noms des
+   variables manquantes sont affichés, jamais leurs valeurs. Si elle indique
+   `response_received status=...`, le message du fournisseur est journalisé
+   avec les adresses masquées. `request_failed` signale une erreur réseau ou
+   une dépendance indisponible.
+3. Dans EmailJS, vérifie l’historique des tentatives et l’erreur renvoyée.
+4. Vérifie Courrier indésirable, les autres onglets et les règles de tri de la
    boîte de test.
-4. Assure-toi que le service Outlook est encore connecté au bon compte.
+5. Assure-toi que le service Outlook est encore connecté au bon compte.
 
 | Symptôme | À vérifier |
 | --- | --- |

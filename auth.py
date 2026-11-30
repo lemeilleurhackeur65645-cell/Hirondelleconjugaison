@@ -101,33 +101,49 @@ def inscription():
         return redirect(url_for("index"))
 
     if request.method == "POST":
+        from email_verification import (
+            _log_email_diagnostic,
+            nouvel_id_diagnostic,
+            creer_code_inscription,
+        )
+
+        trace_id = nouvel_id_diagnostic()
+        _log_email_diagnostic(trace_id, "registration_request_received")
+
         # Honeypot anti-bot : un humain ne peut pas voir ni remplir ce champ
         # (caché en CSS). S'il est rempli, c'est un bot — on répond comme si
         # l'inscription avait réussi (pour ne pas indiquer au bot que sa
         # requête a été détectée), mais sans rien créer ni envoyer d'email.
         if request.form.get("site_web", "").strip():
+            _log_email_diagnostic(trace_id, "registration_rejected", reason="honeypot")
             flash("Un code de vérification a été envoyé à ton adresse email.")
             return redirect(url_for("auth.inscription"))
 
         if request.form.get("age_ok") != "1" or request.form.get("conditions_ok") != "1":
+            _log_email_diagnostic(trace_id, "registration_rejected", reason="consent_missing")
             flash("Confirme les conditions d'âge et accepte les conditions d'utilisation pour créer un compte.")
             return redirect(url_for("auth.inscription"))
+        _log_email_diagnostic(trace_id, "registration_consents_valid")
 
         email = request.form.get("email", "").strip().lower()
         nom = request.form.get("nom", "").strip()
         password = request.form.get("password", "")
 
         if not email or "@" not in email:
+            _log_email_diagnostic(trace_id, "registration_rejected", reason="invalid_email")
             flash("Adresse email invalide.")
             return redirect(url_for("auth.inscription"))
 
         if len(password) < 8:
+            _log_email_diagnostic(trace_id, "registration_rejected", reason="password_too_short")
             flash("Le mot de passe doit faire au moins 8 caractères.")
             return redirect(url_for("auth.inscription"))
 
         if User.query.filter_by(email=email).first():
+            _log_email_diagnostic(trace_id, "registration_rejected", reason="account_already_exists")
             flash("Un compte existe déjà avec cet email. Connecte-toi plutôt.")
             return redirect(url_for("auth.connexion"))
+        _log_email_diagnostic(trace_id, "registration_input_validated")
 
         # Sécurité : on ne crée PAS encore le compte. On hache le mot de passe
         # et on envoie un code de vérification — le compte n'existera en base
@@ -135,15 +151,20 @@ def inscription():
         # Ça garantit que tout compte créé a un email réellement possédé par
         # son propriétaire, condition nécessaire pour que la récupération de
         # mot de passe par email ait un sens.
-        from email_verification import creer_code_inscription
         hash_pw = bcrypt.generate_password_hash(password).decode("utf-8")
+        _log_email_diagnostic(trace_id, "password_hashed")
 
-        envoye, message = creer_code_inscription(db, email, nom or None, hash_pw)
+        _log_email_diagnostic(trace_id, "signup_email_flow_started")
+        envoye, message = creer_code_inscription(
+            db, email, nom or None, hash_pw, trace_id=trace_id
+        )
         if not envoye:
+            _log_email_diagnostic(trace_id, "signup_email_flow_failed")
             flash(message)
             return redirect(url_for("auth.inscription"))
 
         session["email_en_verification"] = email
+        _log_email_diagnostic(trace_id, "verification_session_saved")
         flash(message)
         return redirect(url_for("auth.verifier_inscription"))
 

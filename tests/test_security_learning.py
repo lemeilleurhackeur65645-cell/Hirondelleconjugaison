@@ -1,8 +1,10 @@
+import io
 import os
 import subprocess
 import sys
 import time
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -101,6 +103,52 @@ class ApplicationTests(unittest.TestCase):
         self.assertFalse(sent)
         self.assertIn("EMAILJS_SERVICE_ID", error)
         self.assertIn("EMAILJS_PRIVATE_KEY", error)
+
+    def test_signup_email_logs_each_stage_without_logging_sensitive_values(self):
+        import email_verification
+
+        logs = io.StringIO()
+        with patch.multiple(
+            email_verification,
+            EMAILJS_SERVICE_ID="service_new",
+            EMAILJS_TEMPLATE_ID="template_new",
+            EMAILJS_PUBLIC_KEY="public_new",
+            EMAILJS_PRIVATE_KEY="private_new",
+        ), patch("requests.post") as send, redirect_stdout(logs):
+            send.return_value.status_code = 400
+            send.return_value.text = "Invalid recipient eleve@example.test"
+            response = self.client.post(
+                "/inscription",
+                data={
+                    "email": "eleve@example.test",
+                    "nom": "Élève",
+                    "password": "un-mot-de-passe",
+                    "age_ok": "1",
+                    "conditions_ok": "1",
+                },
+            )
+
+        output = logs.getvalue()
+        self.assertEqual(response.status_code, 302)
+        for event in (
+            "registration_request_received",
+            "registration_consents_valid",
+            "registration_input_validated",
+            "password_hashed",
+            "signup_email_flow_started",
+            "signup_verification_started",
+            "verification_code_stored",
+            "request_started",
+            "response_received status=400",
+            "signup_verification_email_failed",
+            "signup_email_flow_failed",
+        ):
+            self.assertIn(event, output)
+        self.assertIn("[adresse masquée]", output)
+        self.assertNotIn("eleve@example.test", output)
+        self.assertNotIn("un-mot-de-passe", output)
+        code = CodeVerification.query.filter_by(email="eleve@example.test").one().code
+        self.assertNotIn(code, output)
 
     def test_emailjs_template_receives_safe_rich_email_parameters(self):
         import email_verification
