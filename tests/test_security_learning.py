@@ -136,14 +136,18 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(params["cta_url"], "")
         self.assertEqual(params["unsubscribe_url"], "")
 
-    def test_email_template_uses_embedded_optimized_brand_logo(self):
+    def test_email_template_uses_public_optimized_brand_logo_without_attachment(self):
         project = Path(main.__file__).parent
         template = (project / "docs" / "emailjs-template.html").read_text(
             encoding="utf-8"
         )
         logo = project / "static" / "img" / "logo-email.png"
 
-        self.assertIn('src="cid:logo-email.png"', template)
+        self.assertIn(
+            'src="https://hirondelleconjugaison.onrender.com/static/img/logo-email.png"',
+            template,
+        )
+        self.assertNotIn("cid:logo-email.png", template)
         self.assertTrue(logo.is_file())
         self.assertLess(logo.stat().st_size, 100_000)
 

@@ -77,17 +77,18 @@ Configure ces champs exactement :
 | Reply To | `{{reply_to}}` |
 | Subject | `{{titre}}` |
 
-### Ajouter le logo
+### Logo (aucun upload EmailJS requis)
 
-1. Télécharge `static/img/logo-email.png` depuis le dépôt.
-2. Dans **Static Attachments** du modèle, téléverse ce fichier.
-3. Vérifie que son **Content ID** est exactement `logo-email.png`.
-4. Le code HTML l’affiche sous la forme `cid:logo-email.png`. Cela incorpore le
-   logo dans l’email : le destinataire n’a pas à charger l’image depuis un site
-   externe.
+Le logo est déjà publié avec le site à
+`https://hirondelleconjugaison.onrender.com/static/img/logo-email.png`. Le
+modèle charge cette image depuis cette adresse publique : il n'y a **aucune
+pièce jointe à téléverser dans EmailJS**, aucun Content ID à configurer et aucun
+forfait EmailJS payant à prendre pour l'image.
 
-Voir le guide officiel EmailJS sur les
-[images incorporées](https://www.emailjs.com/docs/user-guide/embedded-images/).
+Le nom « Hirondelle Conjugaison » reste écrit à côté du logo. Si une boîte mail
+bloque les images distantes, ce texte reste visible ; le destinataire pourra
+autoriser l'affichage des images s'il le souhaite. L'image provient du domaine
+du site, pas d'un service externe de suivi.
 
 ### Coller le HTML
 
@@ -251,7 +252,7 @@ pas de campagne générale pour tester le modèle.
 | Erreur d’authentification | Vérifie la Public Key et la Private Key du nouveau compte ; ne colle pas d’espace avant ou après les valeurs. |
 | EmailJS fonctionne, le site non | Vérifie les variables Render, puis attends la fin du redéploiement. |
 | Destinataire ou sujet vide | Dans le modèle, **To Email** doit être `{{to_email}}` et **Subject** `{{titre}}`. |
-| Logo absent | La pièce jointe statique est ajoutée au modèle et son Content ID est exactement `logo-email.png`. |
+| Logo absent | Vérifie que l'adresse `https://hirondelleconjugaison.onrender.com/static/img/logo-email.png` s'ouvre dans un navigateur. Certaines boîtes masquent les images distantes par défaut. |
 | Code ou bouton absent | Le HTML complet est dans l’éditeur et les variables/blocs conditionnels n’ont pas été renommés. |
 | Bouton sans action | Le modèle de prévisualisation peut avoir un lien vide ; dans l’email réel, vérifie `cta_url`. |
 | Email classé comme spam | Confirme l’expéditeur Outlook et respecte les limites d’envoi Microsoft/EmailJS ; n’augmente pas la fréquence pour contourner un filtre. |
