@@ -70,7 +70,6 @@ def envoyer_email(
     preheader="Un message de Hirondelle Conjugaison.",
     code_hint="",
     unsubscribe_url="",
-    categorie="UN MOT DE L'ÉQUIPE",
 ):
     """
     Retourne (succes: bool, erreur: str|None).
@@ -107,7 +106,6 @@ def envoyer_email(
                     "to_email": destinataire,
                     "reply_to": EMAILJS_REPLY_TO,
                     "titre": titre,
-                    "categorie": categorie,
                     "preheader": preheader,
                     "message": message,
                     "message_html": formater_message_html(message),
@@ -159,10 +157,9 @@ def creer_code_inscription(db, email, nom, password_hash):
     prenom = f" {nom}" if nom else ""
     message = (
         f"Salut{prenom},\n\n"
-        "tu as demandé à créer un compte Hirondelle Conjugaison. Saisis le code ci-dessous "
-        "sur la page d'inscription pour confirmer que cette adresse t'appartient.\n\n"
-        f"Ce code expire dans {DUREE_VALIDITE_MINUTES} minutes. Ne le partage avec personne. "
-        "Si tu n'es pas à l'origine de cette demande, ignore simplement ce message."
+        "Voici le code pour confirmer ton adresse et terminer l'inscription. "
+        f"Il expire dans {DUREE_VALIDITE_MINUTES} minutes. Ne le partage pas. "
+        "Si tu n'as rien demandé, ignore ce message."
     )
     succes, erreur = envoyer_email(
         email,
@@ -170,8 +167,7 @@ def creer_code_inscription(db, email, nom, password_hash):
         message,
         code=code,
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
-        preheader="Encore une étape pour confirmer ton adresse et créer ton compte.",
-        categorie="CONFIRMATION D'ADRESSE",
+        preheader="Confirme ton adresse pour terminer ton inscription.",
     )
     if not succes:
         print(f"[ATTENTION] Échec envoi email inscription à {email} : {erreur}", flush=True)
@@ -228,11 +224,8 @@ def envoyer_email_bienvenue(user):
 
     message = (
         f"{salutation}\n\n"
-        "Ton compte est prêt. Tu peux commencer tout de suite, sans préparer quoi que ce soit :\n\n"
-        "• Lance un quiz d'entraînement et réponds à ton rythme.\n"
-        "• Travaille un verbe ou un temps précis quand tu veux cibler une difficulté.\n"
-        "• Retrouve tes résultats, tes séries et tes badges dans ton espace personnel.\n\n"
-        "Une courte session suffit pour reprendre plus tard exactement là où tu en es."
+        "Ton compte est prêt. Entraîne-toi, cible un temps et retrouve tes progrès "
+        "quand tu veux. À toi de jouer."
     )
     succes, _ = envoyer_email(
         destinataire=user.email,
@@ -241,7 +234,6 @@ def envoyer_email_bienvenue(user):
         cta_url=f"{BASE_URL}/quiz?mode=entrainement",
         cta_label="Commencer un quiz",
         preheader="Découvre ton espace et lance un premier quiz quand tu veux.",
-        categorie="TON ESPACE EST PRÊT",
     )
     return succes
 
@@ -281,10 +273,9 @@ def creer_code_reset_password(db, email):
     db.session.commit()
 
     message = (
-        "Une demande de réinitialisation du mot de passe a été faite pour ton compte. "
-        "Utilise le code ci-dessous sur la page de réinitialisation. "
-        f"Il expire dans {DUREE_VALIDITE_MINUTES} minutes et ne peut servir qu'une fois.\n\n"
-        "Si tu n'as pas demandé ce changement, ignore cet email : ton mot de passe ne changera pas."
+        "Voici le code pour réinitialiser ton mot de passe. "
+        f"Il expire dans {DUREE_VALIDITE_MINUTES} minutes. "
+        "Si tu n'as pas fait cette demande, ignore ce message."
     )
     envoye, erreur = envoyer_email(
         email,
@@ -293,7 +284,6 @@ def creer_code_reset_password(db, email):
         code=code,
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
         preheader="Voici le code demandé pour choisir un nouveau mot de passe.",
-        categorie="SÉCURITÉ DU COMPTE",
     )
     if not envoye:
         print(f"[ATTENTION] Échec envoi email de réinitialisation à {email} : {erreur}", flush=True)
@@ -306,13 +296,11 @@ def envoyer_email_mot_de_passe_modifie(user):
         user.email,
         "Ton mot de passe a été modifié",
         (
-            "Le mot de passe de ton compte vient d'être modifié.\n\n"
-            "Si tu es à l'origine de cette action, tu n'as rien d'autre à faire. "
-            "Si ce n'est pas toi, écris-nous dès que possible à "
+            "Le mot de passe de ton compte vient d'être modifié. "
+            "Si ce n'était pas toi, contacte-nous à "
             f"{EMAILJS_REPLY_TO}."
         ),
         preheader="Confirmation de sécurité pour ton compte Hirondelle.",
-        categorie="SÉCURITÉ DU COMPTE",
     )
     if not succes:
         print(f"[ATTENTION] Échec de l'avis de changement de mot de passe : {erreur}", flush=True)
@@ -325,13 +313,11 @@ def envoyer_email_compte_supprime(email):
         email,
         "Ton compte a été supprimé",
         (
-            "La suppression de ton compte Hirondelle Conjugaison est terminée. "
-            "Les données associées au compte ont été supprimées de nos tables actives.\n\n"
+            "Ton compte et les données associées ont été supprimés. "
             "Si tu n'es pas à l'origine de cette demande, contacte-nous à "
             f"{EMAILJS_REPLY_TO}."
         ),
         preheader="Confirmation de la suppression de ton compte.",
-        categorie="CONFIRMATION DE SUPPRESSION",
     )
     if not succes:
         print(f"[ATTENTION] Échec de l'avis de suppression de compte : {erreur}", flush=True)
@@ -411,9 +397,8 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         titre=titre,
         message=message,
         cta_url=f"{base_url}/quiz?mode=entrainement", cta_label="Reprendre l'entraînement",
-        preheader="Un petit rappel pour reprendre la conjugaison à ton rythme.",
+        preheader="Reprends la conjugaison quand tu veux.",
         unsubscribe_url=f"{base_url}/desabonnement/{token_desabonnement(user.id)}",
-        categorie="À TON RYTHME",
     )
     return succes
 
@@ -439,7 +424,6 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
         cta_url=f"{base_url}/compte",
         cta_label="Voir ma progression",
         preheader=f"Tu viens de passer au niveau {user.niveau}.",
-        categorie="NOUVEAU NIVEAU",
     )
     return succes
 
@@ -461,6 +445,5 @@ def envoyer_email_badge(user, badge_nom, badge_description, base_url=BASE_URL):
         cta_url=f"{base_url}/badges",
         cta_label="Voir tous mes badges",
         preheader=f"Un nouveau badge t'attend : {badge_nom}.",
-        categorie="NOUVEAU BADGE",
     )
     return succes

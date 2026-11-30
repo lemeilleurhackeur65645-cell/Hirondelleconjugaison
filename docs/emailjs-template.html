@@ -4,127 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <title>{{#titre}}{{titre}}{{else}}Un mot de Hirondelle Conjugaison{{/titre}}</title>
+  <title>{{#titre}}{{titre}}{{else}}Hirondelle Conjugaison{{/titre}}</title>
   <style>
-    @media screen and (max-width: 620px) {
+    @media screen and (max-width: 600px) {
       .outer-pad { padding: 18px 10px !important; }
       .email-shell { width: 100% !important; }
-      .main-card { padding: 28px 22px !important; }
-      .brand-panel { padding: 24px 23px !important; }
-      .hero-title { font-size: 30px !important; }
-      .code-digits { font-size: 34px !important; letter-spacing: 8px !important; }
+      .email-card { padding: 28px 22px !important; }
+      .email-title { font-size: 27px !important; }
     }
   </style>
 </head>
-<body style="margin:0;padding:0;background:#edf3fb;color:#14213a;font-family:Arial,Helvetica,sans-serif;">
+<body style="margin:0;padding:0;background:#f3f6fb;color:#14213a;font-family:Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
-    {{#preheader}}{{preheader}}{{else}}Une petite avancée à la fois : Hirondelle est là quand tu en as besoin.{{/preheader}}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+    {{#preheader}}{{preheader}}{{else}}Un message de Hirondelle Conjugaison.{{/preheader}}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
   </div>
-
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#edf3fb;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f3f6fb;">
     <tr>
-      <td class="outer-pad" align="center" style="padding:42px 16px;">
-        <table class="email-shell" role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:600px;max-width:600px;">
+      <td class="outer-pad" align="center" style="padding:34px 14px;">
+        <table class="email-shell" role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="width:560px;max-width:560px;">
           <tr>
-            <td style="padding:0 0 14px 5px;">
-              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" valign="middle" width="38" height="38" style="width:38px;height:38px;border-radius:12px;background:#1769e0;color:#fff;font-family:Georgia,serif;font-size:23px;font-weight:bold;font-style:italic;">h</td>
-                  <td style="padding-left:10px;">
-                    <div style="color:#14213a;font-size:15px;font-weight:bold;letter-spacing:-.2px;">Hirondelle</div>
-                    <div style="padding-top:2px;color:#7a879b;font-size:10px;font-weight:bold;letter-spacing:1.6px;">CONJUGAISON FRANÇAISE</div>
-                  </td>
-                </tr>
-              </table>
+            <td style="padding:0 0 16px 3px;">
+              <a href="https://hirondelleconjugaison.onrender.com/" style="display:inline-block;color:#17233b;text-decoration:none;">
+                <img src="cid:logo-email.png" width="48" height="42" alt="Hirondelle" style="display:inline-block;width:48px;height:42px;border:0;vertical-align:middle;">
+                <span style="padding-left:8px;color:#17233b;font-size:15px;font-weight:bold;vertical-align:middle;">Hirondelle Conjugaison</span>
+              </a>
             </td>
           </tr>
-
           <tr>
-            <td style="overflow:hidden;border:1px solid #dfe7f2;border-radius:21px;background:#fff;box-shadow:0 16px 42px rgba(31,56,100,.10);">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <td class="email-card" style="padding:36px 38px 32px;border:1px solid #e1e8f1;border-top:3px solid #1769e0;border-radius:16px;background:#fff;">
+              <h1 class="email-title" style="margin:0 0 18px;color:#14213a;font-family:Georgia,'Times New Roman',serif;font-size:32px;font-weight:normal;line-height:1.2;letter-spacing:-.4px;">
+                {{#titre}}{{titre}}{{else}}Un mot pour toi{{/titre}}
+              </h1>
+              <div style="color:#45536c;font-size:15px;line-height:1.7;">
+                {{#message_html}}
+                  {{{message_html}}}
+                {{else}}
+                  <p>Tu peux reprendre quand tu veux, à ton rythme.</p>
+                {{/message_html}}
+              </div>
+
+              {{#code}}
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 4px;">
                 <tr>
-                  <td class="brand-panel" style="padding:29px 42px;background:#142b4d;background-image:linear-gradient(112deg,#142b4d 0%,#1d4678 72%,#1769e0 100%);">
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                      <tr>
-                        <td align="left" style="color:#b8d5ff;font-size:10px;font-weight:bold;letter-spacing:1.8px;text-transform:uppercase;">
-                          {{#categorie}}{{categorie}}{{else}}UN MOT DE L'ÉQUIPE{{/categorie}}
-                        </td>
-                        <td align="right" style="color:#d8e6ff;font-family:Georgia,serif;font-size:18px;font-style:italic;">HC&nbsp;·&nbsp;01</td>
-                      </tr>
-                    </table>
-                    <div style="padding-top:16px;color:#fff;font-family:Georgia,'Times New Roman',serif;font-size:19px;font-style:italic;letter-spacing:.1px;">
-                      Les mots justes, un verbe à la fois.
+                  <td style="padding:18px 14px;border:1px solid #dce8f8;border-radius:12px;background:#f5f8fd;text-align:center;">
+                    <div style="color:#66758c;font-size:11px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;">Code de vérification</div>
+                    <div style="padding:9px 0 5px;color:#1556bb;font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:bold;letter-spacing:8px;">{{code}}</div>
+                    <div style="color:#71809a;font-size:12px;line-height:1.5;">
+                      {{#code_hint}}{{code_hint}}{{else}}Valable 15 minutes · à usage unique{{/code_hint}}
                     </div>
                   </td>
                 </tr>
+              </table>
+              {{/code}}
+
+              {{#cta_url}}
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 0;">
                 <tr>
-                  <td class="main-card" style="padding:39px 44px 38px;">
-                    <div style="width:38px;height:3px;border-radius:3px;background:#3985f6;"></div>
-                    <h1 class="hero-title" style="margin:18px 0 19px;color:#14213a;font-family:Georgia,'Times New Roman',serif;font-size:36px;font-weight:normal;line-height:1.16;letter-spacing:-.6px;">
-                      {{#titre}}{{titre}}{{else}}Une petite avancée à la fois.{{/titre}}
-                    </h1>
-                    <div style="color:#4b5a72;font-size:15px;line-height:1.8;">
-                      {{#message_html}}
-                        {{{message_html}}}
-                      {{else}}
-                        <p>Prêt·e à retrouver le plaisir de conjuguer ? Choisis un verbe et avance à ton rythme. Hirondelle garde ta progression au chaud.</p>
-                      {{/message_html}}
-                    </div>
-
-                    {{#code}}
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:27px 0 7px;">
-                      <tr>
-                        <td style="padding:19px 20px 20px;border:1px solid #d8e6fb;border-left:4px solid #2877ed;border-radius:13px;background:#f4f8ff;text-align:center;">
-                          <div style="color:#65758f;font-size:10px;font-weight:bold;letter-spacing:1.7px;text-transform:uppercase;">Ton code de vérification</div>
-                          <div class="code-digits" style="padding:12px 0 8px;color:#174eae;font-family:Arial,Helvetica,sans-serif;font-size:40px;font-weight:bold;letter-spacing:11px;">{{code}}</div>
-                          <div style="color:#71809a;font-size:12px;line-height:1.5;">
-                            {{#code_hint}}{{code_hint}}{{else}}Valable 15 minutes · à usage unique{{/code_hint}}
-                          </div>
-                        </td>
-                      </tr>
-                    </table>
-                    {{/code}}
-
-                    {{#cta_url}}
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:27px 0 0;">
-                      <tr>
-                        <td align="center" style="border-radius:11px;background:#1769e0;box-shadow:0 5px 13px rgba(23,105,224,.22);">
-                          <a href="{{cta_url}}" style="display:inline-block;padding:15px 23px;border:1px solid #1769e0;border-radius:11px;color:#fff;font-size:14px;font-weight:bold;letter-spacing:.1px;text-decoration:none;">
-                            {{#cta_label}}{{cta_label}}{{else}}Ouvrir mon espace{{/cta_label}}&nbsp;&nbsp;→
-                          </a>
-                        </td>
-                      </tr>
-                    </table>
-                    {{/cta_url}}
-
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:30px;">
-                      <tr>
-                        <td style="padding-top:17px;border-top:1px solid #edf1f6;color:#78869b;font-size:12px;line-height:1.7;">
-                          À bientôt,<br>
-                          <strong style="color:#40516c;font-weight:bold;">L'équipe Hirondelle</strong>
-                        </td>
-                      </tr>
-                    </table>
-
-                    {{#unsubscribe_url}}
-                    <p style="margin:19px 0 0;color:#78869b;font-size:11px;line-height:1.7;">
-                      Tu reçois ce rappel parce que tu as un compte Hirondelle.
-                      <a href="{{unsubscribe_url}}" style="color:#53647f;text-decoration:underline;">Ne plus recevoir ces rappels</a>
-                    </p>
-                    {{/unsubscribe_url}}
+                  <td align="center" style="border-radius:9px;background:#1769e0;">
+                    <a href="{{cta_url}}" style="display:inline-block;padding:13px 20px;border:1px solid #1769e0;border-radius:9px;color:#fff;font-size:14px;font-weight:bold;text-decoration:none;">
+                      {{#cta_label}}{{cta_label}}{{else}}Ouvrir Hirondelle{{/cta_label}}&nbsp;→
+                    </a>
                   </td>
                 </tr>
               </table>
+              {{/cta_url}}
+
+              {{#unsubscribe_url}}
+              <p style="margin:22px 0 0;padding-top:16px;border-top:1px solid #edf1f6;color:#78869b;font-size:12px;line-height:1.6;">
+                <a href="{{unsubscribe_url}}" style="color:#53647f;text-decoration:underline;">Ne plus recevoir ces rappels</a>
+              </p>
+              {{/unsubscribe_url}}
             </td>
           </tr>
-
           <tr>
-            <td style="padding:20px 10px 0;color:#7b8799;font-size:11px;line-height:1.8;text-align:center;">
-              Un message de service envoyé par Hirondelle Conjugaison.<br>
+            <td style="padding:15px 8px 0;color:#8290a4;font-size:11px;line-height:1.7;text-align:center;">
               <a href="https://hirondelleconjugaison.onrender.com/confidentialite" style="color:#66758b;text-decoration:underline;">Confidentialité</a>
-              <span style="padding:0 5px;color:#b1bac8;">·</span>
+              &nbsp;·&nbsp;
               <a href="https://hirondelleconjugaison.onrender.com/mentions-legales" style="color:#66758b;text-decoration:underline;">Mentions légales</a>
-              <br><span style="color:#a1acbc;">© Hirondelle Conjugaison</span>
             </td>
           </tr>
         </table>

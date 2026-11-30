@@ -136,6 +136,17 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(params["cta_url"], "")
         self.assertEqual(params["unsubscribe_url"], "")
 
+    def test_email_template_uses_embedded_optimized_brand_logo(self):
+        project = Path(main.__file__).parent
+        template = (project / "docs" / "emailjs-template.html").read_text(
+            encoding="utf-8"
+        )
+        logo = project / "static" / "img" / "logo-email.png"
+
+        self.assertIn('src="cid:logo-email.png"', template)
+        self.assertTrue(logo.is_file())
+        self.assertLess(logo.stat().st_size, 100_000)
+
     def test_password_reset_sends_security_notice_after_success(self):
         user = User(email="security@example.test", methode_connexion="email")
         db.session.add(user)

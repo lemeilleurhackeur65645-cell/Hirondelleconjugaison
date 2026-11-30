@@ -4,6 +4,12 @@ Ce guide repart d'un **compte EmailJS neuf** relié à
 `hirondelleconjugaison@outlook.fr`. L'application utilise un service Outlook et
 un modèle HTML responsive partagé pour tous les emails transactionnels.
 
+Le modèle a été volontairement simplifié : une seule colonne, le logo en
+premier, un message court, le code ou le bouton seulement s'il est utile, puis
+les liens légaux. Cette approche reprend les principes de sobriété des
+[emails transactionnels de Tabular](https://tabular.email/blog/how-to-design-transactional-emails)
+et des [exemples minimalistes de NitroSend](https://nitrosend.com/email-examples/style/minimal).
+
 > **Important :** le code du site est prêt, mais EmailJS et Render sont des
 > comptes externes. Il faut créer le service/modèle et saisir les clés dans
 > Render pour que les emails partent réellement. Ne colle aucune clé privée
@@ -83,16 +89,20 @@ pas les protections de sécurité du compte pour forcer la connexion.
 | **Reply To** | `{{reply_to}}` |
 | **Subject** | `{{titre}}` |
 
-4. Dans l'éditeur de contenu, ouvre le mode **HTML / Code Editor** si
+4. Dans **Static Attachments** du modèle, téléverse
+   [`../static/img/logo-email.png`](../static/img/logo-email.png). Conserve le
+   nom `logo-email.png` comme Content ID : le modèle l'affiche avec
+   `cid:logo-email.png`. L'image est embarquée dans l'email,
+   pas chargée depuis un domaine externe. Voir aussi la
+   [documentation EmailJS sur les images incorporées](https://www.emailjs.com/docs/user-guide/embedded-images/).
+5. Dans l'éditeur de contenu, ouvre le mode **HTML / Code Editor** si
    nécessaire. Remplace le contenu par tout le fichier
    [`emailjs-template.html`](emailjs-template.html) (de `<!doctype html>` à
-   `</html>`).
-   Colle le code source HTML, pas le texte rendu par un navigateur.
-5. Enregistre le modèle et copie son **Template ID**.
-6. Dans **Template Settings**, vérifie que le destinataire et le sujet restent
+   `</html>`). Colle le code source HTML, pas le texte rendu par un navigateur.
+6. Enregistre le modèle et copie son **Template ID**.
+7. Dans **Template Settings**, vérifie que le destinataire et le sujet restent
    bien les variables ci-dessus après l'enregistrement.
-7. N'active pas une option de pièce jointe ou de suivi d'ouverture : le site
-   n'en a pas besoin.
+8. N'active pas le suivi d'ouverture : le site n'en a pas besoin.
 
 Le modèle utilise la syntaxe conditionnelle EmailJS/Handlebars :
 
@@ -118,7 +128,6 @@ de les créer séparément dans EmailJS :
 | `to_email` | Tous les messages | Adresse du destinataire |
 | `reply_to` | Tous les messages | Adresse de réponse configurée |
 | `titre` | Tous les messages | Objet et grand titre de la carte |
-| `categorie` | Tous les messages | Petit libellé au-dessus du titre |
 | `preheader` | Tous les messages | Texte d'aperçu dans la boîte de réception |
 | `message` | Tous les messages | Version texte du corps |
 | `message_html` | Tous les messages | Paragraphes HTML échappés, version affichée dans la carte |
@@ -142,7 +151,6 @@ production et n'envoie pas de code de test à un utilisateur.
   "to_email": "hirondelleconjugaison@outlook.fr",
   "reply_to": "hirondelleconjugaison@outlook.fr",
   "titre": "Confirme ton adresse email",
-  "categorie": "CONFIRMATION D'ADRESSE",
   "preheader": "Encore une étape pour confirmer ton adresse.",
   "message": "Salut Camille,\n\nTu as demandé à créer un compte. Voici ton code.",
   "message_html": "<p>Salut Camille,</p><p>Tu as demandé à créer un compte. Voici ton code.</p>",
@@ -154,8 +162,8 @@ production et n'envoie pas de code de test à un utilisateur.
 }
 ```
 
-Pour prévisualiser un rappel plutôt qu'un code, remplace le sujet, le corps et
-la catégorie, vide `code` et `code_hint`, puis utilise un faux lien de
+Pour prévisualiser un rappel plutôt qu'un code, remplace le sujet et le corps,
+vide `code` et `code_hint`, puis utilise un faux lien de
 désabonnement tel que `https://example.invalid/desabonnement/apercu`. Ce domaine
 fictif ne fonctionne pas : il sert uniquement à voir le lien dans l'aperçu et
 ne doit pas être cliqué. Pour tout **envoi réel de test**, `to_email` doit être
