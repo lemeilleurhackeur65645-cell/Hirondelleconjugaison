@@ -181,8 +181,70 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(params["reply_to"], "hirondelleconjugaison@outlook.fr")
         self.assertEqual(params["code"], "123456")
         self.assertIn("&lt;élève&gt;", params["message_html"])
+        self.assertIn('style="margin:0 0 16px;"', params["message_html"])
         self.assertEqual(params["cta_url"], "")
         self.assertEqual(params["unsubscribe_url"], "")
+        self.assertTrue(params["is_generic"])
+        self.assertFalse(params["is_signup_code"])
+        self.assertFalse(params["is_streak"])
+
+    def test_emailjs_template_selects_one_layout_for_each_email_variant(self):
+        import email_verification
+
+        with patch.multiple(
+            email_verification,
+            EMAILJS_SERVICE_ID="service_new",
+            EMAILJS_TEMPLATE_ID="template_new",
+            EMAILJS_PUBLIC_KEY="public_new",
+            EMAILJS_PRIVATE_KEY="private_new",
+        ), patch("requests.post") as send:
+            send.return_value.status_code = 200
+            send.return_value.text = "OK"
+
+            for variant in email_verification.EMAIL_VARIANTS:
+                sent, error = email_verification.envoyer_email(
+                    "student@example.test",
+                    "Un message",
+                    "Ton message.",
+                    variant=variant,
+                )
+                self.assertTrue(sent, error)
+                params = send.call_args.kwargs["json"]["template_params"]
+                active_variants = {
+                    key.removeprefix("is_")
+                    for key in (
+                        "is_generic",
+                        "is_signup_code",
+                        "is_reset_code",
+                        "is_welcome",
+                        "is_streak",
+                        "is_level",
+                        "is_badge",
+                        "is_security",
+                    )
+                    if params[key]
+                }
+                expected_flag = {
+                    "generic": "generic",
+                    "signup_code": "signup_code",
+                    "reset_code": "reset_code",
+                    "welcome": "welcome",
+                    "streak": "streak",
+                    "level": "level",
+                    "badge": "badge",
+                    "security": "security",
+                }[variant]
+                self.assertEqual(active_variants, {expected_flag})
+
+            sent, error = email_verification.envoyer_email(
+                "student@example.test",
+                "Un message",
+                "Ton message.",
+                variant="unknown",
+            )
+            self.assertFalse(sent)
+            self.assertIn("pas reconnu", error)
+            self.assertEqual(send.call_count, len(email_verification.EMAIL_VARIANTS))
 
     def test_email_template_uses_public_optimized_brand_logo_without_attachment(self):
         project = Path(main.__file__).parent
@@ -198,6 +260,17 @@ class ApplicationTests(unittest.TestCase):
         self.assertNotIn("cid:logo-email.png", template)
         self.assertTrue(logo.is_file())
         self.assertLess(logo.stat().st_size, 100_000)
+        for variant in (
+            "is_generic",
+            "is_signup_code",
+            "is_reset_code",
+            "is_welcome",
+            "is_streak",
+            "is_level",
+            "is_badge",
+            "is_security",
+        ):
+            self.assertIn(f"{{{{#{variant}}}}}", template)
 
     def test_password_reset_sends_security_notice_after_success(self):
         user = User(email="security@example.test", methode_connexion="email")
