@@ -192,7 +192,7 @@ class ApplicationTests(unittest.TestCase):
         logo = project / "static" / "img" / "logo-email.png"
 
         self.assertIn(
-            'src="https://hirondelleconjugaison.onrender.com/static/img/logo-email.png"',
+            'src="https://raw.githubusercontent.com/lemeilleurhackeur65645-cell/Hirondelleconjugaison/main/static/img/logo-email.png"',
             template,
         )
         self.assertNotIn("cid:logo-email.png", template)
