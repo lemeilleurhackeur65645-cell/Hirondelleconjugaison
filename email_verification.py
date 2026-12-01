@@ -42,6 +42,17 @@ EMAILJS_REPLY_TO = os.environ.get(
 
 RAPPEL_SPAM = "Pas dans ta boîte de réception ? Regarde du côté des spams."
 
+EMAIL_VARIANTS = (
+    "generic",
+    "signup_code",
+    "reset_code",
+    "welcome",
+    "streak",
+    "level",
+    "badge",
+    "security",
+)
+
 
 # ──────────────────────────────────────────────────────────────
 # ENVOI D'EMAIL VIA L'API EMAILJS
@@ -76,7 +87,9 @@ def formater_message_html(message):
         paragraphe for paragraphe in message.strip().split("\n\n") if paragraphe.strip()
     ]
     return "".join(
-        "<p>" + "<br>\n".join(escape(ligne, quote=True) for ligne in paragraphe.splitlines()) + "</p>"
+        '<p style="margin:0 0 16px;">'
+        + "<br>\n".join(escape(ligne, quote=True) for ligne in paragraphe.splitlines())
+        + "</p>"
         for paragraphe in paragraphes
     )
 
@@ -92,6 +105,11 @@ def envoyer_email(
     code_hint="",
     unsubscribe_url="",
     trace_id=None,
+    variant="generic",
+    code_label="",
+    streak_days="",
+    level="",
+    badge_name="",
 ):
     """
     Retourne (succes: bool, erreur: str|None).
@@ -99,6 +117,10 @@ def envoyer_email(
     """
     trace_id = trace_id or nouvel_id_diagnostic()
     _log_email_diagnostic(trace_id, "send_started")
+
+    if variant not in EMAIL_VARIANTS:
+        _log_email_diagnostic(trace_id, "send_rejected", reason="unknown_email_variant")
+        return False, "Le type de courriel demandé n'est pas reconnu."
 
     if bool(cta_url) != bool(cta_label):
         _log_email_diagnostic(trace_id, "send_rejected", reason="incomplete_button_configuration")
@@ -143,10 +165,22 @@ def envoyer_email(
                     "message": message,
                     "message_html": formater_message_html(message),
                     "code": code or "",
+                    "code_label": code_label,
                     "code_hint": code_hint,
                     "cta_url": cta_url,
                     "cta_label": cta_label,
                     "unsubscribe_url": unsubscribe_url,
+                    "is_generic": variant == "generic",
+                    "is_signup_code": variant == "signup_code",
+                    "is_reset_code": variant == "reset_code",
+                    "is_welcome": variant == "welcome",
+                    "is_streak": variant == "streak",
+                    "is_level": variant == "level",
+                    "is_badge": variant == "badge",
+                    "is_security": variant == "security",
+                    "streak_days": streak_days,
+                    "level": level,
+                    "badge_name": badge_name,
                 },
             },
             timeout=10,
@@ -222,9 +256,11 @@ def creer_code_inscription(db, email, nom, password_hash, trace_id=None):
         "Confirme ton adresse email",
         message,
         code=code,
+        code_label="Code de confirmation",
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
         preheader="Confirme ton adresse pour terminer ton inscription.",
         trace_id=trace_id,
+        variant="signup_code",
     )
     if not succes:
         _log_email_diagnostic(trace_id, "signup_verification_email_failed", error=erreur)
@@ -282,8 +318,8 @@ def envoyer_email_bienvenue(user):
 
     message = (
         f"{salutation}\n\n"
-        "Ton compte est prêt. Entraîne-toi, cible un temps et retrouve tes progrès "
-        "quand tu veux. À toi de jouer."
+        "Ton compte est prêt. Choisis un verbe, entraîne-toi à ton rythme "
+        "et retrouve tes progrès quand tu veux."
     )
     succes, _ = envoyer_email(
         destinataire=user.email,
@@ -292,6 +328,7 @@ def envoyer_email_bienvenue(user):
         cta_url=f"{BASE_URL}/quiz?mode=entrainement",
         cta_label="Commencer un quiz",
         preheader="Découvre ton espace et lance un premier quiz quand tu veux.",
+        variant="welcome",
     )
     return succes
 
@@ -340,8 +377,10 @@ def creer_code_reset_password(db, email):
         "Ton code de réinitialisation",
         message,
         code=code,
+        code_label="Code de réinitialisation",
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
         preheader="Voici le code demandé pour choisir un nouveau mot de passe.",
+        variant="reset_code",
     )
     if not envoye:
         print(f"[ATTENTION] Échec envoi email de réinitialisation à {email} : {erreur}", flush=True)
@@ -359,6 +398,7 @@ def envoyer_email_mot_de_passe_modifie(user):
             f"{EMAILJS_REPLY_TO}."
         ),
         preheader="Confirmation de sécurité pour ton compte Hirondelle.",
+        variant="security",
     )
     if not succes:
         print(f"[ATTENTION] Échec de l'avis de changement de mot de passe : {erreur}", flush=True)
@@ -376,6 +416,7 @@ def envoyer_email_compte_supprime(email):
             f"{EMAILJS_REPLY_TO}."
         ),
         preheader="Confirmation de la suppression de ton compte.",
+        variant="security",
     )
     if not succes:
         print(f"[ATTENTION] Échec de l'avis de suppression de compte : {erreur}", flush=True)
@@ -431,15 +472,14 @@ def envoyer_email_relance(user, base_url=BASE_URL):
     if user.streak_jours >= 4:
         titre = "Ta série peut encore repartir"
         message = (
-            f"Tu avais construit une série de {user.streak_jours} jours. "
-            "Elle s'est interrompue, mais tes progrès, eux, sont toujours là. "
-            "Une courte session suffit pour reprendre tranquillement."
+            "La série a fait une pause, pas tes progrès. "
+            "Une courte session suffit pour retrouver ton rythme."
         )
     elif user.streak_jours >= 1:
         titre = "On reprend quand tu veux"
         message = (
-            f"Tu avais commencé une série de {user.streak_jours} jour(s). "
-            "Pas besoin de rattraper quoi que ce soit : reprends simplement à ton rythme."
+            "Pas besoin de rattraper quoi que ce soit : "
+            "une courte session et tu reprends à ton rythme."
         )
     else:
         titre = "Une petite pause conjugaison ?"
@@ -457,6 +497,8 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         cta_url=f"{base_url}/quiz?mode=entrainement", cta_label="Reprendre l'entraînement",
         preheader="Reprends la conjugaison quand tu veux.",
         unsubscribe_url=f"{base_url}/desabonnement/{token_desabonnement(user.id)}",
+        variant="streak",
+        streak_days=user.streak_jours,
     )
     return succes
 
@@ -472,8 +514,8 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
     marquants (5, 10, 20...) pour ne pas sursolliciter côté quota email.
     """
     message = (
-        f"Bravo! Tu viens de passer niveau {user.niveau}. Ça se joue à l'XP accumulée "
-        "question après question — continue sur cette voie, pour passer au niveau supérieur."
+        "Chaque réponse t'a fait avancer. Continue à ton rythme, "
+        "un verbe après l'autre."
     )
     succes, _ = envoyer_email(
         destinataire=user.email,
@@ -482,6 +524,8 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
         cta_url=f"{base_url}/compte",
         cta_label="Voir ma progression",
         preheader=f"Tu viens de passer au niveau {user.niveau}.",
+        variant="level",
+        level=user.niveau,
     )
     return succes
 
@@ -495,7 +539,7 @@ def envoyer_email_badge(user, badge_nom, badge_description, base_url=BASE_URL):
     À déclencher à chaque badge nouvellement débloqué. Le texte reste
     factuel plutôt qu'exalté — le badge parle de lui-même.
     """
-    message = f"Tu viens de débloquer le badge « {badge_nom} », bravo! {badge_description}"
+    message = badge_description or "Un nouveau jalon dans ta progression."
     succes, _ = envoyer_email(
         destinataire=user.email,
         titre=f"Badge débloqué : {badge_nom}",
@@ -503,5 +547,7 @@ def envoyer_email_badge(user, badge_nom, badge_description, base_url=BASE_URL):
         cta_url=f"{base_url}/badges",
         cta_label="Voir tous mes badges",
         preheader=f"Un nouveau badge t'attend : {badge_nom}.",
+        variant="badge",
+        badge_name=badge_nom,
     )
     return succes
