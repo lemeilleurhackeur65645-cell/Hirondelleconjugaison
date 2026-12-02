@@ -89,8 +89,10 @@ Utilise d'abord une adresse que tu contrôles, puis :
 3. Pour un compte de test existant, essaie la réinitialisation du mot de passe.
 4. Contrôle les journaux Render : les événements `[EMAIL_DIAG]` indiquent le
    résultat de l'appel sans journaliser les codes ou les clés.
-5. Vérifie aussi le rendu sur mobile et dans Outlook, avec les images distantes
-   désactivées. Les aperçus EmailJS ne remplacent pas cet essai de bout en bout.
+5. Vérifie aussi le rendu sur mobile et dans Outlook. L'en-tête utilise une
+   initiale typographique plutôt qu'une image : le logo ne dépend plus du
+   chargement d'une image distante, souvent bloqué par les messageries.
+   Les aperçus EmailJS ne remplacent pas cet essai de bout en bout.
 
 Les emails de relance, de niveau, de badge et de sécurité sont déclenchés par
 des événements de l'application ; leur aperçu dans EmailJS ne les envoie pas.

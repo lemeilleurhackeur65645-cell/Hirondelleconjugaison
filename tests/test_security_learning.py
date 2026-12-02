@@ -246,20 +246,14 @@ class ApplicationTests(unittest.TestCase):
             self.assertIn("pas reconnu", error)
             self.assertEqual(send.call_count, len(email_verification.EMAIL_VARIANTS))
 
-    def test_email_template_uses_public_optimized_brand_logo_without_attachment(self):
+    def test_email_template_does_not_depend_on_external_images(self):
         project = Path(main.__file__).parent
         template = (project / "docs" / "emailjs-template.html").read_text(
             encoding="utf-8"
         )
-        logo = project / "static" / "img" / "logo-email.png"
 
-        self.assertIn(
-            'src="https://raw.githubusercontent.com/lemeilleurhackeur65645-cell/Hirondelleconjugaison/main/static/img/logo-email.png"',
-            template,
-        )
+        self.assertNotIn("<img", template)
         self.assertNotIn("cid:logo-email.png", template)
-        self.assertTrue(logo.is_file())
-        self.assertLess(logo.stat().st_size, 100_000)
         for variant in (
             "is_generic",
             "is_signup_code",
