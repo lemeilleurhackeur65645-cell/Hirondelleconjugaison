@@ -151,6 +151,8 @@ class ApplicationTests(unittest.TestCase):
         params = send.call_args.kwargs["json"]["template_params"]
         self.assertEqual(params["code"], code)
         self.assertTrue(params["is_signup_code"])
+        self.assertIn("Bonjour Élève,", params["message"])
+        self.assertIn("Si vous n'êtes pas à l'origine de ce mail, veuillez l'ignorer.", params["message"])
         self.assertIn(f">{code}</strong>", params["message_html"])
         self.assertEqual(params["message_html"].count(code), 1)
         self.assertNotIn(code, output)
@@ -179,6 +181,8 @@ class ApplicationTests(unittest.TestCase):
         ).one().code
         params = send.call_args.kwargs["json"]["template_params"]
         self.assertTrue(params["is_reset_code"])
+        self.assertIn("Bonjour,", params["message"])
+        self.assertIn("Si vous n'êtes pas à l'origine de ce mail, veuillez l'ignorer.", params["message"])
         self.assertIn(f">{code}</strong>", params["message_html"])
         self.assertEqual(params["message_html"].count(code), 1)
 
@@ -197,8 +201,8 @@ class ApplicationTests(unittest.TestCase):
             send.return_value.text = "OK"
             sent, error = email_verification.envoyer_email(
                 "student@example.test",
-                "Confirme ton adresse",
-                "Salut <élève>.\n\nVoici ton code.",
+                "Confirmez votre adresse e-mail",
+                "Bonjour <élève>.\n\nVoici votre code.",
                 code="123456",
                 code_hint="Valable 15 minutes",
                 preheader="Encore une étape.",
@@ -289,6 +293,10 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("{{{message_html}}}", template)
         self.assertNotIn("{{#code}}", template)
         self.assertNotIn("{{else}}", template)
+        self.assertNotIn(">H</span>", template)
+        self.assertIn('align="center" valign="middle" bgcolor="#0f5cc8"', template)
+        self.assertIn("text-align:center;", template)
+        self.assertNotRegex(template, r"\b(?:tu|ton|ta|tes|toi)\b|Salut|Désabonne-toi")
         for variant in (
             "is_generic",
             "is_signup_code",

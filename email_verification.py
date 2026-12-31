@@ -6,7 +6,7 @@ Variables d'environnement requises sur Render :
   EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY
   EMAILJS_REPLY_TO est optionnelle (par défaut : contact RGPD du site).
 
-Ton éditorial : direct, personnel, jamais criard. Un emoji maximum dans le
+Style éditorial : direct, professionnel, jamais criard. Un emoji maximum dans le
 titre, aucun dans le corps du texte. Phrases courtes. Léger sentiment
 d'urgence sur les relances, sans culpabiliser lourdement (style Duolingo,
 en plus sobre).
@@ -40,7 +40,7 @@ EMAILJS_REPLY_TO = os.environ.get(
     os.environ.get("CONTACT_EMAIL", "hirondelleconjugaison@outlook.fr"),
 )
 
-RAPPEL_SPAM = "Pas dans ta boîte de réception ? Regarde du côté des spams."
+RAPPEL_SPAM = "Si vous ne trouvez pas le message, vérifiez votre dossier de courriers indésirables."
 
 EMAIL_VARIANTS = (
     "generic",
@@ -269,19 +269,21 @@ def creer_code_inscription(db, email, nom, password_hash, trace_id=None):
 
     prenom = f" {nom}" if nom else ""
     message = (
-        f"Salut{prenom},\n\n"
-        "Entre le code ci-dessous pour confirmer ton adresse. Ne le partage pas.\n\n"
+        f"Bonjour{prenom},\n\n"
+        "Veuillez saisir le code ci-dessous pour confirmer votre adresse e-mail. "
+        "Ne le communiquez à personne.\n\n"
         f"{code}\n\n"
-        "Si tu n'as rien demandé, ignore ce message."
+        f"Ce code expire dans {DUREE_VALIDITE_MINUTES} minutes.\n\n"
+        "Si vous n'êtes pas à l'origine de ce mail, veuillez l'ignorer."
     )
     succes, erreur = envoyer_email(
         email,
-        "Confirme ton adresse email",
+        "Confirmez votre adresse e-mail",
         message,
         code=code,
         code_label="Code de confirmation",
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
-        preheader="Confirme ton adresse pour terminer ton inscription.",
+        preheader="Saisissez le code pour confirmer votre adresse e-mail.",
         trace_id=trace_id,
         variant="signup_code",
     )
@@ -290,7 +292,7 @@ def creer_code_inscription(db, email, nom, password_hash, trace_id=None):
         return False, "L'envoi de l'email a échoué. Réessaie dans quelques instants."
 
     _log_email_diagnostic(trace_id, "signup_verification_email_succeeded")
-    return True, f"Code envoyé à ton adresse email. {RAPPEL_SPAM}"
+    return True, f"Un code a été envoyé à votre adresse e-mail. {RAPPEL_SPAM}"
 
 
 def valider_code_inscription(db, email, code_saisi):
@@ -337,20 +339,20 @@ def envoyer_email_bienvenue(user):
     """À appeler une fois, juste après la création réussie d'un compte
     (email vérifié OU première connexion OAuth)."""
     prenom = user.nom or ""
-    salutation = f"Salut {prenom}." if prenom else "Salut."
+    salutation = f"Bonjour {prenom}," if prenom else "Bonjour,"
 
     message = (
         f"{salutation}\n\n"
-        "Ton compte est prêt. Choisis un verbe, entraîne-toi à ton rythme "
-        "et retrouve tes progrès quand tu veux."
+        "Votre compte est prêt. Vous pouvez commencer un exercice et retrouver "
+        "votre progression à tout moment."
     )
     succes, _ = envoyer_email(
         destinataire=user.email,
-        titre="Bienvenue, ton espace est prêt",
+        titre="Bienvenue, votre espace est prêt",
         message=message,
         cta_url=f"{BASE_URL}/quiz?mode=entrainement",
-        cta_label="Commencer un quiz",
-        preheader="Découvre ton espace et lance un premier quiz quand tu veux.",
+        cta_label="Commencer un exercice",
+        preheader="Votre compte est prêt. Commencez un premier exercice.",
         variant="welcome",
     )
     return succes
@@ -363,7 +365,7 @@ def envoyer_email_bienvenue(user):
 def creer_code_reset_password(db, email):
     from models import CodeVerification, User
 
-    MSG_NEUTRE = f"Si un compte existe avec cet email, un code vient d'être envoyé. {RAPPEL_SPAM}"
+    MSG_NEUTRE = f"Si un compte existe avec cette adresse, un code vient d'être envoyé. {RAPPEL_SPAM}"
 
     user = User.query.filter_by(email=email).first()
     if not user or user.methode_connexion != "email":
@@ -391,18 +393,20 @@ def creer_code_reset_password(db, email):
     db.session.commit()
 
     message = (
-        "Entre le code ci-dessous pour réinitialiser ton mot de passe.\n\n"
+        "Bonjour,\n\n"
+        "Veuillez saisir le code ci-dessous pour réinitialiser votre mot de passe.\n\n"
         f"{code}\n\n"
-        "Si tu n'as pas fait cette demande, ignore ce message."
+        f"Ce code expire dans {DUREE_VALIDITE_MINUTES} minutes.\n\n"
+        "Si vous n'êtes pas à l'origine de ce mail, veuillez l'ignorer."
     )
     envoye, erreur = envoyer_email(
         email,
-        "Ton code de réinitialisation",
+        "Votre code de réinitialisation",
         message,
         code=code,
         code_label="Code de réinitialisation",
         code_hint=f"Valable {DUREE_VALIDITE_MINUTES} minutes · utilisable une seule fois",
-        preheader="Voici le code demandé pour choisir un nouveau mot de passe.",
+        preheader="Saisissez le code pour choisir un nouveau mot de passe.",
         variant="reset_code",
     )
     if not envoye:
@@ -414,13 +418,13 @@ def envoyer_email_mot_de_passe_modifie(user):
     """Confirme le changement réussi du mot de passe, sans révéler de secret."""
     succes, erreur = envoyer_email(
         user.email,
-        "Ton mot de passe a été modifié",
+        "Votre mot de passe a été modifié",
         (
-            "Le mot de passe de ton compte vient d'être modifié. "
-            "Si ce n'était pas toi, contacte-nous à "
+            "Le mot de passe de votre compte vient d'être modifié. "
+            "Si vous n'êtes pas à l'origine de cette modification, contactez-nous à "
             f"{EMAILJS_REPLY_TO}."
         ),
-        preheader="Confirmation de sécurité pour ton compte Hirondelle.",
+        preheader="Confirmation de sécurité pour votre compte Hirondelle.",
         variant="security",
     )
     if not succes:
@@ -432,13 +436,13 @@ def envoyer_email_compte_supprime(email):
     """Confirme la suppression du compte après la suppression effective en base."""
     succes, erreur = envoyer_email(
         email,
-        "Ton compte a été supprimé",
+        "Votre compte a été supprimé",
         (
-            "Ton compte et les données associées ont été supprimés. "
-            "Si tu n'es pas à l'origine de cette demande, contacte-nous à "
+            "Votre compte et les données associées ont été supprimés. "
+            "Si vous n'êtes pas à l'origine de cette demande, contactez-nous à "
             f"{EMAILJS_REPLY_TO}."
         ),
-        preheader="Confirmation de la suppression de ton compte.",
+        preheader="Confirmation de la suppression de votre compte.",
         variant="security",
     )
     if not succes:
@@ -474,7 +478,7 @@ def valider_code_et_changer_password(db, bcrypt, email, code_saisi, nouveau_pass
     user.password_hash = bcrypt.generate_password_hash(nouveau_password).decode("utf-8")
     entry.utilise = True
     db.session.commit()
-    return True, "Mot de passe mis à jour. Tu peux te connecter."
+    return True, "Mot de passe mis à jour. Vous pouvez vous connecter."
 
 
 # ──────────────────────────────────────────────────────────────
@@ -493,23 +497,22 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         return False
 
     if user.streak_jours >= 4:
-        titre = "Ta série peut encore repartir"
+        titre = "Votre série peut reprendre"
         message = (
-            "La série a fait une pause, pas tes progrès. "
-            "Une courte session suffit pour retrouver ton rythme."
+            "Votre série s'est interrompue, mais vos progrès restent acquis. "
+            "Une courte séance vous permettra de reprendre."
         )
     elif user.streak_jours >= 1:
-        titre = "On reprend quand tu veux"
+        titre = "Reprenez quand vous le souhaitez"
         message = (
-            "Pas besoin de rattraper quoi que ce soit : "
-            "une courte session et tu reprends à ton rythme."
+            "Inutile de rattraper les jours passés. "
+            "Une courte session vous permettra de reprendre à votre rythme."
         )
     else:
-        titre = "Une petite pause conjugaison ?"
+        titre = "Envie de reprendre la conjugaison ?"
         message = (
-            "Cela fait quelques jours que tu n'as pas pratiqué. "
-            "Choisis un verbe, réponds à quelques questions et retrouve ton rythme, "
-            "sans pression."
+            "Cela fait quelques jours que vous n'avez pas pratiqué. "
+            "Choisissez un verbe et répondez à quelques questions, à votre rythme."
         )
 
     from rappels import token_desabonnement
@@ -517,8 +520,8 @@ def envoyer_email_relance(user, base_url=BASE_URL):
         destinataire=user.email,
         titre=titre,
         message=message,
-        cta_url=f"{base_url}/quiz?mode=entrainement", cta_label="Reprendre l'entraînement",
-        preheader="Reprends la conjugaison quand tu veux.",
+        cta_url=f"{base_url}/quiz?mode=entrainement", cta_label="Reprendre un exercice",
+        preheader="Reprenez la conjugaison quand vous le souhaitez.",
         unsubscribe_url=f"{base_url}/desabonnement/{token_desabonnement(user.id)}",
         variant="streak",
         streak_days=user.streak_jours,
@@ -537,7 +540,7 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
     marquants (5, 10, 20...) pour ne pas sursolliciter côté quota email.
     """
     message = (
-        "Chaque réponse t'a fait avancer. Continue à ton rythme, "
+        "Chaque réponse vous a permis de progresser. Continuez à votre rythme, "
         "un verbe après l'autre."
     )
     succes, _ = envoyer_email(
@@ -545,8 +548,8 @@ def envoyer_email_niveau(user, base_url=BASE_URL):
         titre=f"Niveau {user.niveau} atteint !",
         message=message,
         cta_url=f"{base_url}/compte",
-        cta_label="Voir ma progression",
-        preheader=f"Tu viens de passer au niveau {user.niveau}.",
+        cta_label="Voir votre progression",
+        preheader=f"Vous venez d'atteindre le niveau {user.niveau}.",
         variant="level",
         level=user.niveau,
     )
@@ -562,14 +565,14 @@ def envoyer_email_badge(user, badge_nom, badge_description, base_url=BASE_URL):
     À déclencher à chaque badge nouvellement débloqué. Le texte reste
     factuel plutôt qu'exalté — le badge parle de lui-même.
     """
-    message = badge_description or "Un nouveau jalon dans ta progression."
+    message = badge_description or "Un nouveau jalon dans votre progression."
     succes, _ = envoyer_email(
         destinataire=user.email,
         titre=f"Badge débloqué : {badge_nom}",
         message=message,
         cta_url=f"{base_url}/badges",
-        cta_label="Voir tous mes badges",
-        preheader=f"Un nouveau badge t'attend : {badge_nom}.",
+        cta_label="Voir vos badges",
+        preheader=f"Vous avez obtenu un nouveau badge : {badge_nom}.",
         variant="badge",
         badge_name=badge_nom,
     )

@@ -96,9 +96,8 @@ Utilise d'abord une adresse que tu contrôles, puis :
 4. Contrôle les journaux Render : les événements `[EMAIL_DIAG]` indiquent le
    résultat de l'appel sans journaliser les codes ou les clés. Un succès
    EmailJS confirme l'acceptation de l'API, pas le rendu ni la livraison.
-5. Vérifie aussi le rendu sur mobile et dans Outlook. L'en-tête utilise une
-   initiale typographique plutôt qu'une image : le logo ne dépend plus du
-   chargement d'une image distante, souvent bloqué par les messageries.
+5. Vérifie aussi le rendu sur mobile et dans Outlook. Le nom de la marque est
+   affiché en texte, sans image distante à charger.
    Les aperçus EmailJS ne remplacent pas cet essai de bout en bout.
 
 Les emails de relance, de niveau, de badge et de sécurité sont déclenchés par
