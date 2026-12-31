@@ -4,7 +4,8 @@ Ce guide relie l'application Hirondelle Conjugaison à EmailJS et configure le
 nouveau modèle. Le HTML à utiliser est
 [`emailjs-template.html`](emailjs-template.html). L'application envoie les
 emails côté serveur via l'API EmailJS ; aucune clé privée ne doit être placée
-dans le navigateur.
+dans le navigateur. Le dépôt ne synchronise pas le modèle avec EmailJS :
+recopie le HTML complet dans le compte EmailJS après chaque modification.
 
 ## 1. Créer le service d'envoi
 
@@ -31,7 +32,10 @@ Dans **Email Templates**, crée un template, puis règle ses champs ainsi :
 Enregistre le template et copie son identifiant (généralement `template_...`).
 Ne retire pas les blocs `{{#is_...}}`, leurs balises de fermeture, ni les
 accolades triples de `{{{message_html}}}` : le modèle s'en sert pour choisir
-la variante et afficher le texte HTML formaté.
+la variante et afficher le texte HTML formaté. Le serveur intègre le code
+directement dans `message_html` lorsqu'il envoie un code de confirmation ou de
+réinitialisation. Ne rajoute pas un second bloc conditionnel `{{#code}}` :
+cela pourrait masquer le code si la condition de variante est mal configurée.
 
 ## 3. Ajouter les variables au serveur
 
@@ -65,15 +69,17 @@ ci-dessous. Active un seul indicateur `is_...` à la fois :
 | Indicateur actif | Données utiles pour l'aperçu |
 | --- | --- |
 | `is_generic` | `titre`, `preheader`, `message_html` |
-| `is_signup_code` | `code: 417209`, `code_label`, `code_hint` |
-| `is_reset_code` | `code: 805136`, `code_label`, `code_hint` |
+| `is_signup_code` | `titre`, `preheader`, `message_html` avec un code de test intégré |
+| `is_reset_code` | `titre`, `preheader`, `message_html` avec un code de test intégré |
 | `is_welcome` | `message_html`, `cta_url`, `cta_label` |
 | `is_streak` | `streak_days: 7`, `cta_url`, `cta_label`, `unsubscribe_url` |
 | `is_level` | `level: 4`, `cta_url`, `cta_label` |
 | `is_badge` | `badge_name`, `cta_url`, `cta_label` |
 | `is_security` | `titre`, `message_html` |
 
-Pour les autres indicateurs, utilise `false`. Les variables communes sont
+Pour les autres indicateurs, utilise `false`. `message_html` doit contenir
+le contenu de test complet ; pour les deux variantes de code, inclus le code
+dans le contenu comme le fait l'application. Les variables communes sont
 `to_email`, `reply_to`, `titre`, `preheader`, `message_html`, `cta_url`,
 `cta_label` et `unsubscribe_url`. Un bouton s'affiche seulement si `cta_url`
 et `cta_label` sont tous deux renseignés ; le lien de désabonnement est
@@ -88,7 +94,8 @@ Utilise d'abord une adresse que tu contrôles, puis :
 2. Vérifie la réception du message de bienvenue après confirmation du compte.
 3. Pour un compte de test existant, essaie la réinitialisation du mot de passe.
 4. Contrôle les journaux Render : les événements `[EMAIL_DIAG]` indiquent le
-   résultat de l'appel sans journaliser les codes ou les clés.
+   résultat de l'appel sans journaliser les codes ou les clés. Un succès
+   EmailJS confirme l'acceptation de l'API, pas le rendu ni la livraison.
 5. Vérifie aussi le rendu sur mobile et dans Outlook. L'en-tête utilise une
    initiale typographique plutôt qu'une image : le logo ne dépend plus du
    chargement d'une image distante, souvent bloqué par les messageries.
@@ -106,6 +113,10 @@ modèle ne change ni les règles de déclenchement ni les délais.
 - **Erreur API ou email absent** : vérifie les IDs, les clés, le service
   d'envoi, l'adresse d'expédition vérifiée et les quotas de ton compte EmailJS.
   Regarde aussi les spams et les journaux Render.
+- **Code absent** : recopie le HTML actuel depuis ce dépôt dans EmailJS, vérifie
+  que le corps contient exactement `{{{message_html}}}`, puis refais un essai
+  d'inscription. Le code est construit dans cette variable et ne dépend pas
+  d'un bloc conditionnel du template.
 - **Mauvais bloc affiché** : confirme que le nom de l'indicateur correspond
   exactement à celui du tableau et qu'un seul `is_...` vaut `true`.
 - **Bouton ou lien de désabonnement absent** : vérifie que ses URL sont

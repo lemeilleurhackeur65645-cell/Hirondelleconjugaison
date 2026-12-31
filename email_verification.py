@@ -81,17 +81,38 @@ def _safe_email_error(value):
     return " ".join(value.split())[:240]
 
 
-def formater_message_html(message):
-    """Construit des paragraphes HTML à partir du texte en échappant son contenu."""
+def formater_message_html(message, code=None, code_label="", code_hint=""):
+    """Construit le corps HTML en échappant le texte et en mettant le code en évidence."""
     paragraphes = [
         paragraphe for paragraphe in message.strip().split("\n\n") if paragraphe.strip()
     ]
-    return "".join(
-        '<p style="margin:0 0 16px;">'
-        + "<br>\n".join(escape(ligne, quote=True) for ligne in paragraphe.splitlines())
-        + "</p>"
-        for paragraphe in paragraphes
-    )
+    html_paragraphes = []
+    for paragraphe in paragraphes:
+        if code and paragraphe.strip() == str(code):
+            html_paragraphes.append(
+                '<p style="margin:0 0 20px;padding:18px 8px 16px;'
+                'border:1px solid #cfe0fa;border-radius:14px;background:#f5f9ff;'
+                'text-align:center;">'
+                '<span style="color:#52647e;font-size:10px;font-weight:800;'
+                'letter-spacing:1.1px;text-transform:uppercase;">'
+                f'{escape(code_label or "Code de vérification", quote=True)}</span><br>'
+                '<strong style="display:inline-block;padding:9px 0 5px;'
+                'color:#1769e0;font-family:Arial,Helvetica,sans-serif;'
+                'font-size:32px;letter-spacing:6px;">'
+                f'{escape(str(code), quote=True)}</strong><br>'
+                '<span style="color:#52647e;font-size:11px;line-height:1.5;">'
+                f'{escape(code_hint or "Valable 15 minutes · à usage unique", quote=True)}'
+                "</span></p>"
+            )
+        else:
+            html_paragraphes.append(
+                '<p style="margin:0 0 16px;">'
+                + "<br>\n".join(
+                    escape(ligne, quote=True) for ligne in paragraphe.splitlines()
+                )
+                + "</p>"
+            )
+    return "".join(html_paragraphes)
 
 
 def envoyer_email(
@@ -163,7 +184,9 @@ def envoyer_email(
                     "titre": titre,
                     "preheader": preheader,
                     "message": message,
-                    "message_html": formater_message_html(message),
+                    "message_html": formater_message_html(
+                        message, code=code, code_label=code_label, code_hint=code_hint
+                    ),
                     "code": code or "",
                     "code_label": code_label,
                     "code_hint": code_hint,
@@ -247,8 +270,8 @@ def creer_code_inscription(db, email, nom, password_hash, trace_id=None):
     prenom = f" {nom}" if nom else ""
     message = (
         f"Salut{prenom},\n\n"
-        "Voici le code pour confirmer ton adresse et terminer l'inscription. "
-        f"Il expire dans {DUREE_VALIDITE_MINUTES} minutes. Ne le partage pas. "
+        "Entre le code ci-dessous pour confirmer ton adresse. Ne le partage pas.\n\n"
+        f"{code}\n\n"
         "Si tu n'as rien demandé, ignore ce message."
     )
     succes, erreur = envoyer_email(
@@ -368,8 +391,8 @@ def creer_code_reset_password(db, email):
     db.session.commit()
 
     message = (
-        "Voici le code pour réinitialiser ton mot de passe. "
-        f"Il expire dans {DUREE_VALIDITE_MINUTES} minutes. "
+        "Entre le code ci-dessous pour réinitialiser ton mot de passe.\n\n"
+        f"{code}\n\n"
         "Si tu n'as pas fait cette demande, ignore ce message."
     )
     envoye, erreur = envoyer_email(

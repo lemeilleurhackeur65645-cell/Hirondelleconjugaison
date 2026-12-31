@@ -148,7 +148,39 @@ class ApplicationTests(unittest.TestCase):
         self.assertNotIn("eleve@example.test", output)
         self.assertNotIn("un-mot-de-passe", output)
         code = CodeVerification.query.filter_by(email="eleve@example.test").one().code
+        params = send.call_args.kwargs["json"]["template_params"]
+        self.assertEqual(params["code"], code)
+        self.assertTrue(params["is_signup_code"])
+        self.assertIn(f">{code}</strong>", params["message_html"])
+        self.assertEqual(params["message_html"].count(code), 1)
         self.assertNotIn(code, output)
+
+    def test_reset_code_is_rendered_in_the_message_body(self):
+        import email_verification
+
+        user = User(email="reset@example.test", methode_connexion="email")
+        db.session.add(user)
+        db.session.commit()
+
+        with patch.multiple(
+            email_verification,
+            EMAILJS_SERVICE_ID="service_new",
+            EMAILJS_TEMPLATE_ID="template_new",
+            EMAILJS_PUBLIC_KEY="public_new",
+            EMAILJS_PRIVATE_KEY="private_new",
+        ), patch("requests.post") as send:
+            send.return_value.status_code = 200
+            send.return_value.text = "OK"
+            sent, _ = email_verification.creer_code_reset_password(db, user.email)
+
+        self.assertTrue(sent)
+        code = CodeVerification.query.filter_by(
+            email=user.email, type="reset_password"
+        ).one().code
+        params = send.call_args.kwargs["json"]["template_params"]
+        self.assertTrue(params["is_reset_code"])
+        self.assertIn(f">{code}</strong>", params["message_html"])
+        self.assertEqual(params["message_html"].count(code), 1)
 
     def test_emailjs_template_receives_safe_rich_email_parameters(self):
         import email_verification
@@ -254,6 +286,9 @@ class ApplicationTests(unittest.TestCase):
 
         self.assertNotIn("<img", template)
         self.assertNotIn("cid:logo-email.png", template)
+        self.assertIn("{{{message_html}}}", template)
+        self.assertNotIn("{{#code}}", template)
+        self.assertNotIn("{{else}}", template)
         for variant in (
             "is_generic",
             "is_signup_code",

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <title>{{#titre}}{{titre}}{{else}}Hirondelle Conjugaison{{/titre}}</title>
+  <title>{{titre}}</title>
   <style>
     @media screen and (max-width: 620px) {
       .outer-pad { padding: 14px 8px !important; }
@@ -21,7 +21,7 @@
 </head>
 <body style="margin:0;padding:0;background:#f1f5fb;color:#152238;font-family:Arial,Helvetica,sans-serif;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
-    {{#preheader}}{{preheader}}{{else}}Un message de Hirondelle Conjugaison.{{/preheader}}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+    {{preheader}}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
   </div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f1f5fb;">
     <tr>
@@ -57,7 +57,7 @@
               {{/is_security}}
 
               <h1 class="email-title" style="margin:0 0 20px;color:#14213a;font-family:Arial,Helvetica,sans-serif;font-size:34px;font-weight:800;line-height:1.08;letter-spacing:-1.1px;">
-                {{#titre}}{{titre}}{{else}}Un mot pour toi{{/titre}}
+                {{titre}}
               </h1>
 
               {{#is_welcome}}
@@ -112,35 +112,8 @@
               </table>
               {{/is_badge}}
 
-              {{#is_signup_code}}
-              {{#code}}
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">
-                <tr>
-                  <td align="center" style="padding:18px 8px 16px;border:1px solid #cfe0fa;border-radius:14px;background:#f5f9ff;">
-                    <div style="color:#52647e;font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;">{{#code_label}}{{code_label}}{{else}}Code de vérification{{/code_label}}</div>
-                    <div style="padding:9px 0 5px;color:#1769e0;font-family:Arial,Helvetica,sans-serif;font-size:32px;font-weight:800;letter-spacing:6px;">{{code}}</div>
-                    <div style="color:#52647e;font-size:11px;line-height:1.5;">{{#code_hint}}{{code_hint}}{{else}}Valable 15 minutes · à usage unique{{/code_hint}}</div>
-                  </td>
-                </tr>
-              </table>
-              {{/code}}
-              {{/is_signup_code}}
-              {{#is_reset_code}}
-              {{#code}}
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">
-                <tr>
-                  <td align="center" style="padding:18px 8px 16px;border:1px solid #cfe0fa;border-radius:14px;background:#f5f9ff;">
-                    <div style="color:#52647e;font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;">{{#code_label}}{{code_label}}{{else}}Code de réinitialisation{{/code_label}}</div>
-                    <div style="padding:9px 0 5px;color:#1769e0;font-family:Arial,Helvetica,sans-serif;font-size:32px;font-weight:800;letter-spacing:6px;">{{code}}</div>
-                    <div style="color:#52647e;font-size:11px;line-height:1.5;">{{#code_hint}}{{code_hint}}{{else}}Valable 15 minutes · à usage unique{{/code_hint}}</div>
-                  </td>
-                </tr>
-              </table>
-              {{/code}}
-              {{/is_reset_code}}
-
               <div style="color:#526177;font-size:15px;line-height:1.7;">
-                {{#message_html}}{{{message_html}}}{{else}}<p style="margin:0 0 16px;">Tu peux reprendre quand tu veux, à ton rythme.</p>{{/message_html}}
+                {{{message_html}}}
               </div>
 
               {{#cta_url}}
@@ -148,7 +121,7 @@
                 <tr>
                   <td align="center" style="border-radius:12px;background:#155bd1;">
                     <a href="{{cta_url}}" style="display:block;padding:15px 14px;border:1px solid #155bd1;border-radius:12px;background:#155bd1;color:#ffffff;font-size:14px;font-weight:800;line-height:20px;text-align:center;text-decoration:none;">
-                      {{#cta_label}}{{cta_label}}{{else}}Ouvrir Hirondelle{{/cta_label}}&nbsp;→
+                      {{cta_label}}&nbsp;→
                     </a>
                   </td>
                 </tr>
@@ -163,19 +136,10 @@
               {{/unsubscribe_url}}
             </td>
             <td class="email-column email-art" width="40%" valign="top" bgcolor="#0f5cc8" style="width:40%;padding:34px 20px 30px;background-color:#0f5cc8;background-image:linear-gradient(145deg,#1268d4 0%,#0f5cc8 48%,#075bd1 100%);color:#ffffff;">
-              <p style="margin:0 0 10px;color:#e3efff;font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;">Hirondelle · ton espace</p>
               {{#is_generic}}
               <h2 style="margin:0;color:#ffffff;font-size:25px;font-weight:800;letter-spacing:-.7px;line-height:1.08;">On avance à ton rythme<span style="color:#ffffff;">.</span></h2>
               <p style="margin:13px 0 18px;color:#e3efff;font-size:13px;line-height:1.6;">Un verbe, une réponse, un progrès de plus.</p>
               {{/is_generic}}
-              {{#is_signup_code}}
-              <h2 style="margin:0;color:#ffffff;font-size:25px;font-weight:800;letter-spacing:-.7px;line-height:1.08;">Tu y es presque<span style="color:#ffffff;">.</span></h2>
-              <p style="margin:13px 0 18px;color:#e3efff;font-size:13px;line-height:1.6;">Confirme ton adresse pour ouvrir ton espace personnel.</p>
-              {{/is_signup_code}}
-              {{#is_reset_code}}
-              <h2 style="margin:0;color:#ffffff;font-size:25px;font-weight:800;letter-spacing:-.7px;line-height:1.08;">Tu gardes la main<span style="color:#ffffff;">.</span></h2>
-              <p style="margin:13px 0 18px;color:#e3efff;font-size:13px;line-height:1.6;">Quelques étapes simples pour retrouver l'accès à ton compte.</p>
-              {{/is_reset_code}}
               {{#is_welcome}}
               <h2 style="margin:0;color:#ffffff;font-size:25px;font-weight:800;letter-spacing:-.7px;line-height:1.08;">La suite commence ici<span style="color:#ffffff;">.</span></h2>
               <p style="margin:13px 0 18px;color:#e3efff;font-size:13px;line-height:1.6;">Tes progrès, tes séries et tes prochains défis t'attendent.</p>
@@ -205,41 +169,11 @@
               {{#is_signup_code}}
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid rgba(255,255,255,.55);border-radius:15px;background:#f8fbff;">
                 <tr><td style="padding:14px 12px 10px;color:#52647e;font-size:10px;font-weight:800;letter-spacing:1px;">TON INSCRIPTION</td></tr>
-                <tr>
-                  <td style="padding:0 12px 12px;">
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                      <tr>
-                        <td width="28" height="28" align="center" valign="middle" style="width:28px;height:28px;border-radius:9px;background:#e8f2ff;color:#1769e0;font-size:12px;font-weight:bold;">1</td>
-                        <td style="padding-left:8px;color:#283c59;font-size:11px;font-weight:bold;">Confirme ton adresse<br><span style="color:#52647e;font-size:10px;font-weight:normal;">C'est tout pour aujourd'hui</span></td>
-                      </tr>
-                      <tr><td height="8" style="height:8px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
-                      <tr>
-                        <td width="28" height="28" align="center" valign="middle" style="width:28px;height:28px;border-radius:9px;background:#eef2f7;color:#52647e;font-size:12px;font-weight:bold;">2</td>
-                        <td style="padding-left:8px;color:#283c59;font-size:11px;font-weight:bold;">Lance ton premier quiz<br><span style="color:#52647e;font-size:10px;font-weight:normal;">Dès que ton compte est prêt</span></td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
               </table>
               {{/is_signup_code}}
               {{#is_reset_code}}
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid rgba(255,255,255,.55);border-radius:15px;background:#f8fbff;">
                 <tr><td style="padding:14px 12px 10px;color:#52647e;font-size:10px;font-weight:800;letter-spacing:1px;">RÉINITIALISATION</td></tr>
-                <tr>
-                  <td style="padding:0 12px 12px;">
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                      <tr>
-                        <td width="28" height="28" align="center" valign="middle" style="width:28px;height:28px;border-radius:9px;background:#e8f2ff;color:#1769e0;font-size:12px;font-weight:bold;">1</td>
-                        <td style="padding-left:8px;color:#283c59;font-size:11px;font-weight:bold;">Entre le code reçu<br><span style="color:#52647e;font-size:10px;font-weight:normal;">Valable 15 minutes</span></td>
-                      </tr>
-                      <tr><td height="8" style="height:8px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
-                      <tr>
-                        <td width="28" height="28" align="center" valign="middle" style="width:28px;height:28px;border-radius:9px;background:#eef2f7;color:#52647e;font-size:12px;font-weight:bold;">2</td>
-                        <td style="padding-left:8px;color:#283c59;font-size:11px;font-weight:bold;">Choisis un nouveau mot de passe<br><span style="color:#52647e;font-size:10px;font-weight:normal;">Et reconnecte-toi</span></td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
               </table>
               {{/is_reset_code}}
               {{#is_welcome}}
@@ -303,9 +237,6 @@
               </table>
               {{/is_security}}
 
-              {{^is_security}}
-              <p style="margin:18px 0 0;color:#ffffff;font-size:11px;line-height:1.5;">Un compte. Tout ton élan.</p>
-              {{/is_security}}
             </td>
           </tr>
         </table>
